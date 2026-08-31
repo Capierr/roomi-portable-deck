@@ -2270,7 +2270,7 @@ function buildDeck(lm, wMM) {
   // Floor frame — using dynamic frame grid, height and width from config
   const fH = p.frameHeight * S;  // frame member height (e.g. 100mm)
   const fW = p.frameWidth * S;   // frame member width (e.g. 50mm)
-  const fy = ibeamCenterY + 90*S + fH/2;  // center Y on top of I-beam flange
+  const fy = ibeamCenterY + 87.5*S + fH/2;  // center Y on top of I-beam top flange (175/2=87.5)
 
   // X bars (lengthwise members running along deck length, spaced across width)
   const wDiv = p.W / p.widthNiches;
@@ -2376,7 +2376,7 @@ function buildDeck(lm, wMM) {
 
   // Columns + base reinforcement — INDEPENDENT of I-beam spacing
   // Columns sit at the DECK EDGES (z=0 low side, z=W high side), not at I-beam positions
-  const colBase = ibeamCenterY + 90*S;
+  const colBase = ibeamCenterY + 87.5*S; // top of I-beam flange (175/2=87.5)
   const colZ0 = 0;      // low side column Z (at deck edge)
   const colZ1 = p.W;    // high side column Z (at deck edge)
   // Columns at positions from colPositionsArr (always includes corners)
@@ -2842,8 +2842,8 @@ function stockLayout() {
   }
 
   // Calculate rafter length for panel dimensions
-  const ibeamCenterY = 90*S;
-  const colBase = ibeamCenterY + 90*S;
+  const ibeamCenterY = 87.5*S;
+  const colBase = ibeamCenterY + 87.5*S; // top of I-beam flange (175/2=87.5)
   const rlY = colBase + p.lowCol*S;
   const rhY = colBase + p.highCol*S;
   const rise = rhY - rlY;
@@ -3384,8 +3384,8 @@ function getCarouselStages() {
   const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
   const p = getParams(lm, wMM);
   const cx = p.L/2*S, cz = p.W/2*S;
-  const ibeamCenterY = 90*S;
-  const colBase = ibeamCenterY + 90*S;
+  const ibeamCenterY = 87.5*S;
+  const colBase = ibeamCenterY + 87.5*S; // top of I-beam flange (175/2=87.5)
   const rlY = colBase + p.lowCol*S;
   const rhY = colBase + p.highCol*S;
 
@@ -3668,8 +3668,8 @@ function showCarouselDimensions(stageIndex) {
   const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
   const p = getParams(lm, wMM);
   const elev = (parseInt(document.getElementById('deck-elevation')?.value) || 0) * S;
-  const iby = 90*S + elev;
-  const colBase = iby + 90*S;
+  const iby = 87.5*S + elev;  // I-beam center (175/2)
+  const colBase = iby + 87.5*S; // top of I-beam flange
 
   // Common dimension points
   const L = p.L * S, W = p.W * S;
@@ -3690,7 +3690,7 @@ function showCarouselDimensions(stageIndex) {
 
   if (stage.name === 'I-Beams') {
     addDim3d(new THREE.Vector3(0, iby, p.ibeamZ0*S), new THREE.Vector3(0, iby, p.ibeamZ1*S), p.ibeamSpacing + 'mm c/c');
-    addDim3d(new THREE.Vector3(0, iby-90*S, 0), new THREE.Vector3(0, iby+90*S, 0), '180mm depth');
+    addDim3d(new THREE.Vector3(0, iby-87.5*S, 0), new THREE.Vector3(0, iby+87.5*S, 0), '175mm depth');
     info += 'Profile: UBI 180 (180×90mm)<br>Qty: 2<br>Length: ' + p.L + 'mm (top), ' + (p.L-400) + 'mm (bottom)<br>';
     info += 'Spacing: ' + p.ibeamSpacing + 'mm c/c<br>Inset: ' + Math.round(p.ibeamInset) + 'mm each side';
   } else if (stage.name === 'Columns') {
@@ -3708,9 +3708,9 @@ function showCarouselDimensions(stageIndex) {
     info += 'High side: ' + p.highCol + 'mm | Low side: ' + p.lowCol + 'mm<br>';
     info += 'Positions: ' + p.colPositionsArr.map(v => Math.round(v) + 'mm').join(', ');
   } else if (stage.name === '100x50x2mm Frame') {
-    addDim3d(new THREE.Vector3(0, iby+90*S, 0), new THREE.Vector3(0, iby+90*S, p.nicheWidth*S), Math.round(p.nicheWidth) + 'mm niche');
+    addDim3d(new THREE.Vector3(0, iby+87.5*S, 0), new THREE.Vector3(0, iby+87.5*S, p.nicheWidth*S), Math.round(p.nicheWidth) + 'mm niche');
     const lDiv = p.L / p.lengthNiches;
-    addDim3d(new THREE.Vector3(0, iby+90*S, W+0.2), new THREE.Vector3(lDiv*S, iby+90*S, W+0.2), Math.round(lDiv) + 'mm bay');
+    addDim3d(new THREE.Vector3(0, iby+87.5*S, W+0.2), new THREE.Vector3(lDiv*S, iby+87.5*S, W+0.2), Math.round(lDiv) + 'mm bay');
     info += 'Profile: RHS ' + p.frameHeight + '×' + p.frameWidth + '×2<br>';
     info += 'X bars: ' + p.frameXBars + ' (lengthwise)<br>Y bars: ' + p.frameYBars + ' (widthwise)<br>';
     info += 'Niche: ' + Math.round(p.nicheWidth) + ' × ' + Math.round(lDiv) + 'mm<br>';
@@ -4472,22 +4472,22 @@ function drawSide(lm, wMM) {
   const svg = makeSVG('100%', 340, '0 0 '+vw+' 340');
 
   addLine(svg, X(-300), Y(0), X(p.L+300), Y(0), '#888', 1, '6,3');
-  addRect(svg, X(-30), Y(180), (p.L+60)*sc, 180*sc, '#2a2a2a');
-  addRect(svg, X(0), Y(280), p.L*sc, 50*sc, '#b5834a');
+  addRect(svg, X(-30), Y(175), (p.L+60)*sc, 175*sc, '#2a2a2a');
+  addRect(svg, X(0), Y(275), p.L*sc, 50*sc, '#b5834a');
 
   // Columns at positions from array (always includes corners)
   p.colPositionsArr.forEach(x => {
-    addRect(svg, X(x)-3, Y(180+p.highCol), 6, p.highCol*sc, '#555', '#333', 0.5);
-    addRect(svg, X(x)-8, Y(230), 16, 50*sc, '#4ec6d0');
+    addRect(svg, X(x)-3, Y(175+p.highCol), 6, p.highCol*sc, '#555', '#333', 0.5);
+    addRect(svg, X(x)-8, Y(225), 16, 50*sc, '#4ec6d0');
   });
 
-  const roofY = 180 + p.highCol;
+  const roofY = 175 + p.highCol;
   addLine(svg, X(0), Y(roofY), X(p.L), Y(roofY), '#E8DFD0', 2);
   addRect(svg, X(0), Y(roofY+p.panelThickness), p.L*sc, p.panelThickness*sc, 'rgba(232,223,208,0.4)', '#E8DFD0', 1);
 
   addDim(svg, X(0), Y(-120), X(p.L), Y(-120), p.L+' mm', 0);
   if (p.colPositions > 1) addDim(svg, X(0), Y(-60), X(p.colSpacing), Y(-60), p.colSpacing + ' (bay)', 0);
-  addDim(svg, X(p.L)+35, Y(180), X(p.L)+35, Y(roofY), p.highCol+' (high)', 0, true);
+  addDim(svg, X(p.L)+35, Y(175), X(p.L)+35, Y(roofY), p.highCol+' (high)', 0, true);
 
   addText(svg, X(p.L/2), 20, 'SIDE ELEVATION -- High Side', { size: 13, fill: '#1b2d50' });
   addText(svg, X(p.L/2), Y(90), 'UBI 180 I-Beam', { size: 8, fill: '#fff', bold: false });
@@ -4511,14 +4511,14 @@ function drawEnd(lm, wMM) {
 
   addLine(svg, X(-200), Y(0), X(p.W+200), Y(0), '#888', 1, '6,3');
 
-  addRect(svg, X(p.ibeamZ0-45), Y(180), 90*sc, 180*sc, '#2a2a2a');
-  addRect(svg, X(p.ibeamZ1-45), Y(180), 90*sc, 180*sc, '#2a2a2a');
-  addRect(svg, X(0), Y(280), p.W*sc, 50*sc, '#b5834a');
+  addRect(svg, X(p.ibeamZ0-45), Y(175), 90*sc, 175*sc, '#2a2a2a');
+  addRect(svg, X(p.ibeamZ1-45), Y(175), 90*sc, 175*sc, '#2a2a2a');
+  addRect(svg, X(0), Y(275), p.W*sc, 50*sc, '#b5834a');
   addRect(svg, X(0), Y(135), p.W*sc, 89*sc, 'rgba(26,26,26,0.5)');
-  addLine(svg, X(0), Y(230), X(p.W), Y(230), '#3d3d3d', 1.5);
+  addLine(svg, X(0), Y(225), X(p.W), Y(225), '#3d3d3d', 1.5);
 
-  const lt = 180+p.lowCol;
-  const ht = 180+p.highCol;
+  const lt = 175+p.lowCol;
+  const ht = 175+p.highCol;
 
   addRect(svg, X(p.ibeamZ0)-3, Y(lt), 6, p.lowCol*sc, '#555');
   addRect(svg, X(p.ibeamZ1)-3, Y(ht), 6, p.highCol*sc, '#555');
@@ -4535,8 +4535,8 @@ function drawEnd(lm, wMM) {
 
   addDim(svg, X(0), Y(-100), X(p.W), Y(-100), p.W+' mm (full width)', 0);
   addDim(svg, X(p.ibeamZ0), Y(-50), X(p.ibeamZ1), Y(-50), p.ibeamSpacing+' mm (I-beam c/c)', 0);
-  addDim(svg, X(p.ibeamZ0)-40, Y(180), X(p.ibeamZ0)-40, Y(lt), p.lowCol+'', 0, false);
-  addDim(svg, X(p.ibeamZ1)+40, Y(180), X(p.ibeamZ1)+40, Y(ht), p.highCol+'', 0, true);
+  addDim(svg, X(p.ibeamZ0)-40, Y(175), X(p.ibeamZ0)-40, Y(lt), p.lowCol+'', 0, false);
+  addDim(svg, X(p.ibeamZ1)+40, Y(175), X(p.ibeamZ1)+40, Y(ht), p.highCol+'', 0, true);
   addDim(svg, X(0), Y(-140), X(p.ibeamZ0), Y(-140), Math.round(p.ibeamInset) + ' inset', 0);
 
   const slope = ((p.highCol-p.lowCol)/p.ibeamSpacing*100).toFixed(1);
@@ -5943,7 +5943,7 @@ function generateSideElevation(model) {
   // Columns from positions array
   colXArr.forEach(cx => {
     const h = model.columns.highCol;
-    const colBase = 180;
+    const colBase = 175;
     engRect(svg, sX(cx) - 3 * sSc, sYf(colBase + h), 75 * sSc, h * sSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
     engRect(svg, sX(cx) - 50 * sSc, sYf(colBase + 50), 100 * sSc, 50 * sSc, 'none', DWG.COLOR_HIDDEN, DWG.LINE_HIDDEN);
   });
