@@ -835,7 +835,8 @@ body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  @page { size: A3 landscape; margin: 8mm; }
+  /* Default page size — overridden by dynamic-page-style when using paper selector */
+  @page { size: A4 landscape; margin: 6mm; }
 }
 </style>
 </head>
@@ -1235,8 +1236,16 @@ body {
         </label>
         <button class="btn btn-sm btn-outline" id="eng-zoom-fit">Fit</button>
         <button class="btn btn-sm btn-outline" id="eng-validate">Validate</button>
-        <button class="btn btn-sm btn-outline" id="eng-export-svg">Export SVG (CAD)</button>
-        <button class="btn btn-sm btn-outline" id="eng-export-all">Export All Sheets</button>
+        <label style="font-size:11px;color:#666;display:flex;align-items:center;gap:4px;">
+          Paper:
+          <select id="eng-paper-size" style="padding:2px 4px;font-size:11px;border:1px solid #ccc;border-radius:3px;">
+            <option value="A3">A3 Landscape</option>
+            <option value="A4" selected>A4 Landscape</option>
+            <option value="A5">A5 Landscape</option>
+          </select>
+        </label>
+        <button class="btn btn-sm btn-outline" id="eng-export-svg">Export SVG</button>
+        <button class="btn btn-sm btn-outline" id="eng-export-all">Export All</button>
         <button class="btn btn-sm" id="eng-export-pdf">Print / PDF</button>
       </div>
     </div>
@@ -2113,7 +2122,7 @@ const S = 0.001; // mm to metres
    ====================================================================== */
 function makeIBeam(length) {
   const g = new THREE.Group();
-  const d = 180, fw = 90, ft = 10, wt = 8;
+  const d = 175, fw = 90, ft = 10, wt = 8; // UBI 180 actual depth is 175mm
   const botCut = 200; // bottom is 200mm shorter on EACH end (400mm total)
   const botLen = length - botCut * 2;
   const holeD = 30; // 30mm bolt hole
@@ -2228,7 +2237,7 @@ function buildDeck(lm, wMM) {
   matOrigColors.decking.color = mat.decking.color.getHex();
   matOrigColors.roofPanel.color = mat.roofPanel.color.getHex();
 
-  const ibeamCenterY = 90*S; // center of 180mm I-beam at 90mm above ground
+  const ibeamCenterY = 87.5*S; // center of 175mm UBI 180 I-beam
 
   const groups = {
     ibeams: new THREE.Group(),
@@ -4712,8 +4721,8 @@ function drawFloorPlan(lm, wMM) {
         <tr><td style="padding:3px 8px;color:var(--gray-500);">Columns</td><td style="padding:3px 8px;">${p.numColumns} (${p.colPositions} positions @ ${p.colSpacing}mm × 2 sides)</td></tr>
         <tr><td style="padding:3px 8px;color:var(--gray-500);">Floor Niches</td><td style="padding:3px 8px;">${p.lengthNiches} × ${p.widthNiches} = ${p.lengthNiches*p.widthNiches} (${Math.round(p.nicheWidth)}mm × 2000mm)</td></tr>
         <tr><td style="padding:3px 8px;color:var(--gray-500);">Roof Slope</td><td style="padding:3px 8px;">${((p.highCol-p.lowCol)/p.W*100).toFixed(1)}% (${p.highCol-p.lowCol}mm fall over ${p.W}mm)</td></tr>
-        <tr><td style="padding:3px 8px;color:var(--gray-500);">Total Height (high)</td><td style="padding:3px 8px;font-weight:600;">${180 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100)}mm <span style="color:#888;font-weight:normal;">(180 + ${p.frameHeight} + ${p.highCol} + ${parseInt(document.getElementById('cfg-panel-thickness')?.value)||100})</span></td></tr>
-        <tr><td style="padding:3px 8px;color:var(--gray-500);">Total Height (low)</td><td style="padding:3px 8px;font-weight:600;">${180 + p.frameHeight + p.lowCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100)}mm</td></tr>
+        <tr><td style="padding:3px 8px;color:var(--gray-500);">Total Height (high)</td><td style="padding:3px 8px;font-weight:600;">${175 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100)}mm <span style="color:#888;font-weight:normal;">(175 + ${p.frameHeight} + ${p.highCol} + ${parseInt(document.getElementById('cfg-panel-thickness')?.value)||100})</span></td></tr>
+        <tr><td style="padding:3px 8px;color:var(--gray-500);">Total Height (low)</td><td style="padding:3px 8px;font-weight:600;">${175 + p.frameHeight + p.lowCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100)}mm</td></tr>
       </table>
     `;
   }
@@ -5325,8 +5334,8 @@ document.addEventListener('keydown', (e) => {
 // Review & Send
 document.getElementById('btn-review-send').addEventListener('click', () => {
   const p = getParams(parseInt(document.getElementById('deck-length').value));
-  const totalHigh = 180 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
-  const totalLow = 180 + p.frameHeight + p.lowCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
+  const totalHigh = 175 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
+  const totalLow = 175 + p.frameHeight + p.lowCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
   const bom = calcBOM(p.lengthM, p.W);
 
   document.getElementById('review-summary').innerHTML = `
@@ -5916,20 +5925,20 @@ function generateSideElevation(model) {
   engLine(svg, sX(-200), sYf(0), sX(L + 200), sYf(0), DWG.LINE_LIGHT, DWG.COLOR_HIDDEN, '8,4');
 
   // I-beam profile (simple rectangle)
-  engRect(svg, sX(0), sYf(180), L * sSc, 180 * sSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
+  engRect(svg, sX(0), sYf(175), L * sSc, 180 * sSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
   // I-beam end shapes (triangular)
   const botCut = 200;
   for (let s = -1; s <= 1; s += 2) {
     const ex = s === -1 ? 0 : L;
     const dir = s === -1 ? 1 : -1;
-    const pts = [sX(ex), sYf(180), sX(ex + dir * botCut), sYf(180), sX(ex), sYf(0)].join(' ');
+    const pts = [sX(ex), sYf(175), sX(ex + dir * botCut), sYf(175), sX(ex), sYf(0)].join(' ');
     svg.appendChild(engSvg('polygon', { points: pts.replace(/ /g, ',').replace(/,([^ ])/g, ' $1'), fill: 'rgba(0,0,0,0.08)', stroke: DWG.COLOR_STRUCT, 'stroke-width': DWG.LINE_HEAVY }));
   }
 
   // Floor structure on top of I-beam
-  engRect(svg, sX(0), sYf(180 + model.frame.height), L * sSc, model.frame.height * sSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
+  engRect(svg, sX(0), sYf(175 + model.frame.height), L * sSc, model.frame.height * sSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
   // Decking
-  engRect(svg, sX(0), sYf(180 + model.frame.height + 25), L * sSc, 25 * sSc, 'rgba(181,131,74,0.15)', DWG.COLOR_DIM, DWG.LINE_LIGHT);
+  engRect(svg, sX(0), sYf(175 + model.frame.height + 25), L * sSc, 25 * sSc, 'rgba(181,131,74,0.15)', DWG.COLOR_DIM, DWG.LINE_LIGHT);
 
   // Columns from positions array
   colXArr.forEach(cx => {
@@ -5940,7 +5949,7 @@ function generateSideElevation(model) {
   });
 
   // Roof line
-  const roofBaseY = 180 + model.columns.highCol;
+  const roofBaseY = 175 + model.columns.highCol;
   engLine(svg, sX(0), sYf(roofBaseY), sX(L), sYf(roofBaseY), DWG.LINE_HEAVY, DWG.COLOR_STRUCT);
   engRect(svg, sX(0), sYf(roofBaseY + model.roof.thickness), L * sSc, model.roof.thickness * sSc, 'rgba(232,223,208,0.2)', DWG.COLOR_DIM, DWG.LINE_LIGHT);
 
@@ -5954,13 +5963,13 @@ function generateSideElevation(model) {
     }
   }
   // Right: column height
-  addEngDimension(svg, sX(L) + 15, sYf(180), sX(L) + 15, sYf(roofBaseY), model.columns.highCol + '', 1);
+  addEngDimension(svg, sX(L) + 15, sYf(175), sX(L) + 15, sYf(roofBaseY), model.columns.highCol + '', 1);
   // Right: I-beam depth
-  addEngDimension(svg, sX(L) + 15, sYf(0), sX(L) + 15, sYf(180), '180', 2);
+  addEngDimension(svg, sX(L) + 15, sYf(0), sX(L) + 15, sYf(175), '175', 2);
   // Right: floor frame height
-  addEngDimension(svg, sX(L) + 15, sYf(180), sX(L) + 15, sYf(180 + model.frame.height), model.frame.height + '', 3);
-  // Right: TOTAL BUILDING HEIGHT = I-beam(180) + frame + high column + roof panel
-  const totalHeight = 180 + model.frame.height + model.columns.highCol + model.roof.thickness;
+  addEngDimension(svg, sX(L) + 15, sYf(175), sX(L) + 15, sYf(175 + model.frame.height), model.frame.height + '', 3);
+  // Right: TOTAL BUILDING HEIGHT = I-beam(175) + frame + high column + roof panel
+  const totalHeight = 175 + model.frame.height + model.columns.highCol + model.roof.thickness;
   addEngDimension(svg, sX(L) + 40, sYf(0), sX(L) + 40, sYf(roofBaseY + model.roof.thickness),
     totalHeight + ' TOTAL', 1);
 
@@ -5969,7 +5978,7 @@ function generateSideElevation(model) {
   engText(svg, sX(L / 2), sYf(roofBaseY + model.roof.thickness / 2), 'ROOF', { size: DWG.FONT_NOTE, fill: DWG.COLOR_TAG });
   // Height breakdown label
   engText(svg, sX(L) + 55, sYf(roofBaseY / 2),
-    '180 + ' + model.frame.height + ' + ' + model.columns.highCol + ' + ' + model.roof.thickness,
+    175 + ' + model.frame.height + ' + ' + model.columns.highCol + ' + ' + model.roof.thickness,
     { size: 9, fill: '#888', anchor: 'start' });
 
   // General notes
@@ -6024,7 +6033,7 @@ function generateEndElevation(model) {
   engRect(svg, eX(0), eYf(180 - 45), W * eSc, 89 * eSc, 'none', DWG.COLOR_HIDDEN, DWG.LINE_HIDDEN);
 
   // Floor structure
-  engRect(svg, eX(0), eYf(180 + model.frame.height), W * eSc, model.frame.height * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
+  engRect(svg, eX(0), eYf(175 + model.frame.height), W * eSc, model.frame.height * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
 
   // Columns (low and high)
   const lowH = model.columns.lowCol, highH = model.columns.highCol;
@@ -6047,16 +6056,16 @@ function generateEndElevation(model) {
   // Left: low column height
   addEngDimension(svg, eX(0) - 15, eYf(180), eX(0) - 15, eYf(lowTop), lowH + '', 1, { flipSide: true });
   // Left: I-beam depth
-  addEngDimension(svg, eX(0) - 15, eYf(0), eX(0) - 15, eYf(180), '180', 2, { flipSide: true });
+  addEngDimension(svg, eX(0) - 15, eYf(0), eX(0) - 15, eYf(175), '175', 2, { flipSide: true });
   // Right: high column height
   addEngDimension(svg, eX(W) + 15, eYf(180), eX(W) + 15, eYf(highTop), highH + '', 1);
   // Right: roof slope dimension
   addEngDimension(svg, eX(W) + 15, eYf(lowTop), eX(W) + 15, eYf(highTop), (highH - lowH) + ' fall', 2);
   // Right: TOTAL building height (high side)
-  const totalHigh = 180 + model.frame.height + highH + model.roof.thickness;
+  const totalHigh = 175 + model.frame.height + highH + model.roof.thickness;
   addEngDimension(svg, eX(W) + 40, eYf(0), eX(W) + 40, eYf(highTop + model.roof.thickness), totalHigh + ' TOTAL', 1);
   // Left: TOTAL building height (low side)
-  const totalLow = 180 + model.frame.height + lowH + model.roof.thickness;
+  const totalLow = 175 + model.frame.height + lowH + model.roof.thickness;
   addEngDimension(svg, eX(0) - 40, eYf(0), eX(0) - 40, eYf(lowTop + model.roof.thickness), totalLow + ' TOTAL', 1, { flipSide: true });
 
   // Slope annotation
@@ -6659,7 +6668,7 @@ function generateIBeamDetailSheet(model) {
   // Dimensions
   addEngDimension(svg, iX(0), iYf(-40), iX(L), iYf(-40), L + ' (top flange)', 1);
   addEngDimension(svg, iX(200), iYf(-40), iX(L - 200), iYf(-40), (L - 400) + ' (bot flange)', 2);
-  addEngDimension(svg, iX(L) + 10, iYf(0), iX(L) + 10, iYf(180), '180', 1);
+  addEngDimension(svg, iX(L) + 10, iYf(0), iX(L) + 10, iYf(175), '175', 1);
   // Crossbar spacing
   if (model.crossbars.positions.length >= 2) {
     addEngDimension(svg, iX(model.crossbars.positions[0]), iYf(200), iX(model.crossbars.positions[1]), iYf(200), Math.round(model.crossbars.positions[1] - model.crossbars.positions[0]) + '', 1, { flipSide: true });
@@ -7289,18 +7298,29 @@ document.getElementById('eng-export-all').addEventListener('click', () => {
   });
 });
 
-// Export PDF button — ensure engineering tab is active and print just the sheet
+// Export PDF button — set paper size and print
 document.getElementById('eng-export-pdf').addEventListener('click', () => {
-  // Make sure engineering drawings tab is active
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   const engTab = document.querySelector('[data-tab="drawings"]');
   if (engTab) engTab.classList.add('active');
   const engContent = document.getElementById('tab-drawings');
   if (engContent) engContent.classList.add('active');
-  // Brief delay for DOM update then print
+  // Inject dynamic @page rule for selected paper size
+  applyPaperSize();
   setTimeout(() => window.print(), 100);
 });
+
+function applyPaperSize() {
+  let dynStyle = document.getElementById('dynamic-page-style');
+  if (!dynStyle) {
+    dynStyle = document.createElement('style');
+    dynStyle.id = 'dynamic-page-style';
+    document.head.appendChild(dynStyle);
+  }
+  const size = document.getElementById('eng-paper-size')?.value || 'A4';
+  dynStyle.textContent = '@media print { @page { size: ' + size + ' landscape; margin: 6mm; } }';
+}
 
 // Header "Export Engineering Plans" — single PDF with cover, TOC, 3D, all sheets
 document.getElementById('btn-export-eng').addEventListener('click', () => {
@@ -7315,7 +7335,7 @@ document.getElementById('btn-export-eng').addEventListener('click', () => {
   // Capture 3D render
   renderer.render(scene, camera);
   const render3dUrl = canvas.toDataURL('image/png');
-  const totalHigh = 180 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
+  const totalHigh = 175 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
 
   // Open print window and build content via DOM
   const printWin = window.open('', '_blank');
@@ -7327,7 +7347,7 @@ document.getElementById('btn-export-eng').addEventListener('click', () => {
   doc.title = 'Roomi Portable Deck — Engineering Plans';
   const style = doc.createElement('style');
   style.textContent = [
-    '@page { size: A3 landscape; margin: 8mm; }',
+    '@page { size: ' + (document.getElementById('eng-paper-size')?.value || 'A4') + ' landscape; margin: 6mm; }',
     '* { margin:0; padding:0; box-sizing:border-box; }',
     'body { font-family: "Segoe UI", Arial, sans-serif; color: #1b2d50; }',
     '.page { page-break-after: always; width: 100%; position: relative; }',
