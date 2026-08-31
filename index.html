@@ -809,6 +809,32 @@ body {
     padding: 0 !important;
     cursor: auto !important;
   }
+  /* Make ALL SVG text dark for print — no light colors on white paper */
+  #eng-sheet-container svg text {
+    fill: #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #eng-sheet-container svg text[fill="#888"],
+  #eng-sheet-container svg text[fill="#888888"],
+  #eng-sheet-container svg text[fill="#666"],
+  #eng-sheet-container svg text[fill="#666666"] {
+    fill: #333 !important;
+  }
+  #eng-sheet-container svg text[fill="#4ec6d0"] {
+    fill: #1b2d50 !important;
+  }
+  #eng-sheet-container svg text[fill="rgba(255,255,255,0.6)"],
+  #eng-sheet-container svg text[fill="#ffffff"],
+  #eng-sheet-container svg text[fill="#fff"] {
+    fill: #333 !important;
+  }
+  /* Keep structural lines dark */
+  #eng-sheet-container svg line,
+  #eng-sheet-container svg rect {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   @page { size: A3 landscape; margin: 8mm; }
 }
 </style>
@@ -820,6 +846,7 @@ body {
   <div class="header-right">
     <button class="btn btn-outline" id="btn-show-panels">Show Panels</button>
     <button class="btn btn-outline" id="btn-export-eng">Export Engineering Plans</button>
+    <button class="btn" id="btn-review-send" style="background:#ff8844;color:#fff;">Review & Send</button>
     <button class="btn btn-outline" id="btn-export-pdf">Export All as PDF</button>
     <button class="btn" id="btn-print">Print Spec Sheet</button>
   </div>
@@ -1134,6 +1161,50 @@ body {
   <div class="info-overlay">
     Drag: rotate | Scroll: zoom | Right-click: pan | WASD: move | Q/E: up/down |
     <span id="btn-reset-cam" style="color:#4ec6d0;cursor:pointer;font-weight:700;text-decoration:underline;">[R] Reset View</span>
+  </div>
+</div>
+
+<!-- Review & Send Modal -->
+<div id="review-send-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:2000;overflow-y:auto;">
+  <div style="background:#fff;max-width:700px;margin:40px auto;border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.3);">
+    <div style="background:#1b2d50;color:#fff;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;">
+      <div><span style="color:#4ec6d0;font-weight:800;font-size:20px;">ROOMI</span> <span style="font-size:14px;opacity:0.7;">Review & Send</span></div>
+      <span id="review-close" style="cursor:pointer;font-size:24px;opacity:0.6;">&times;</span>
+    </div>
+    <div style="padding:24px 28px;">
+      <h3 style="margin:0 0 16px;color:#1b2d50;">Configuration Summary</h3>
+      <div id="review-summary" style="background:#f8f9fa;border:1px solid #e2e6ea;border-radius:6px;padding:16px;font-size:13px;margin-bottom:20px;"></div>
+
+      <h3 style="margin:0 0 12px;color:#1b2d50;">Email Details</h3>
+      <div style="display:grid;gap:10px;">
+        <label style="font-size:13px;color:#666;">
+          To (email)
+          <input type="email" id="review-email-to" placeholder="supplier@example.com" style="width:100%;padding:8px 12px;border:1px solid #ccc;border-radius:4px;margin-top:4px;font-size:14px;">
+        </label>
+        <label style="font-size:13px;color:#666;">
+          CC (optional)
+          <input type="email" id="review-email-cc" placeholder="engineer@roomi.com.au" style="width:100%;padding:8px 12px;border:1px solid #ccc;border-radius:4px;margin-top:4px;font-size:14px;">
+        </label>
+        <label style="font-size:13px;color:#666;">
+          Subject
+          <input type="text" id="review-email-subject" style="width:100%;padding:8px 12px;border:1px solid #ccc;border-radius:4px;margin-top:4px;font-size:14px;">
+        </label>
+        <label style="font-size:13px;color:#666;">
+          Message
+          <textarea id="review-email-body" rows="8" style="width:100%;padding:8px 12px;border:1px solid #ccc;border-radius:4px;margin-top:4px;font-size:13px;font-family:inherit;resize:vertical;"></textarea>
+        </label>
+      </div>
+
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;font-size:12px;color:#888;">
+        <strong>Attachments:</strong> Engineering Plans PDF (9 sheets + cover + 3D render) will be generated and attached.
+        Click "Export Plans & Open Email" to generate the PDF first, then compose your email with it attached.
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn" id="review-send-btn" style="flex:1;padding:12px;font-size:15px;">Export Plans & Open Email</button>
+        <button class="btn btn-outline" id="review-preview-btn" style="padding:12px;">Preview PDF</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1647,10 +1718,12 @@ const BUILTIN_TEMPLATES = [
   },
 ];
 function _mkTpl(l, w) {
+  // I-beam spacing depends on width: 1800mm → 1310mm, 2650mm → 2310mm, else proportional
+  const ibs = w <= 1800 ? 1310 : w <= 2000 ? Math.round(w - 490) : 2310;
   return {
     name: l + 'm × ' + (w/1000).toFixed(w%1000?1:0) + 'm',
     length: l, width: w, elevation: 0,
-    ibeamSpacing: 2310, crossbarSpacing: 3000, colSpacing: 3000,
+    ibeamSpacing: ibs, crossbarSpacing: 3000, colSpacing: 3000,
     nicheMax: 450, highCol: 2750, lowCol: 2520,
     boardWidth: 140, boardOrient: 'width', deckColor: '#b5834a', deckPattern: 'standard',
     panelThickness: 100, panelWidth: 1100, roofColor: '#E8DFD0', corrugate: 'flat'
@@ -1929,7 +2002,9 @@ function getParams(lm, wMM) {
   if (wMM === undefined) wMM = parseInt(document.getElementById('deck-width').value) || 2700;
   const L = lm * 1000;
   const W = wMM;
-  const ibeamSpacing = parseInt(document.getElementById('cfg-ibeam-spacing')?.value) || 2310;
+  let ibeamSpacing = parseInt(document.getElementById('cfg-ibeam-spacing')?.value) || 2310;
+  // Clamp I-beam spacing to fit within the deck width (need at least 200mm inset each side)
+  if (ibeamSpacing > W - 400) ibeamSpacing = Math.max(600, W - 400);
   const crossbarSpacing = parseInt(document.getElementById('cfg-crossbar-spacing')?.value) || 3000;
   const colSpacing = parseInt(document.getElementById('cfg-col-spacing')?.value) || 3000;
   const nicheMax = parseInt(document.getElementById('cfg-niche-max')?.value) || 450;
@@ -5247,6 +5322,72 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Review & Send
+document.getElementById('btn-review-send').addEventListener('click', () => {
+  const p = getParams(parseInt(document.getElementById('deck-length').value));
+  const totalHigh = 180 + p.frameHeight + p.highCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
+  const totalLow = 180 + p.frameHeight + p.lowCol + (parseInt(document.getElementById('cfg-panel-thickness')?.value)||100);
+  const bom = calcBOM(p.lengthM, p.W);
+
+  document.getElementById('review-summary').innerHTML = `
+    <table style="width:100%;border-collapse:collapse;">
+      <tr><td style="padding:4px 8px;color:#888;width:40%;">Deck Size</td><td style="padding:4px 8px;font-weight:700;">${p.lengthM}m × ${(p.W/1000).toFixed(1)}m</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">I-Beam Spacing</td><td style="padding:4px 8px;">${p.ibeamSpacing}mm c/c</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">Columns</td><td style="padding:4px 8px;">${p.numColumns} (${p.colPositions} pos × 2 sides)</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">Crossbars</td><td style="padding:4px 8px;">${p.numCrossbars}</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">Floor Niches</td><td style="padding:4px 8px;">${p.widthNiches} × ${p.lengthNiches} = ${p.widthNiches*p.lengthNiches}</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">Total Height (high/low)</td><td style="padding:4px 8px;">${totalHigh}mm / ${totalLow}mm</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">Est. Weight</td><td style="padding:4px 8px;">${bom.totalWeight.toFixed(0)} kg</td></tr>
+      <tr><td style="padding:4px 8px;color:#888;">Sheets</td><td style="padding:4px 8px;">9 engineering sheets + cover + 3D render</td></tr>
+    </table>`;
+
+  document.getElementById('review-email-subject').value =
+    'Roomi Portable Deck — Engineering Plans — ' + p.lengthM + 'm × ' + (p.W/1000).toFixed(1) + 'm';
+
+  document.getElementById('review-email-body').value =
+    'Hi,\n\n' +
+    'Please find attached the engineering plans for the following Roomi Portable Deck configuration:\n\n' +
+    '• Deck Size: ' + p.lengthM + 'm × ' + (p.W/1000).toFixed(1) + 'm\n' +
+    '• Total Height: ' + totalHigh + 'mm (high side) / ' + totalLow + 'mm (low side)\n' +
+    '• Columns: ' + p.numColumns + ' × SHS 75×75×3\n' +
+    '• I-Beam: UBI 180, ' + p.ibeamSpacing + 'mm c/c\n' +
+    '• Frame: RHS ' + p.frameHeight + '×' + p.frameWidth + '×2\n' +
+    '• Estimated Steel Weight: ' + bom.totalWeight.toFixed(0) + ' kg\n\n' +
+    'The attached PDF contains:\n' +
+    '  - Cover page with configuration summary\n' +
+    '  - 3D model render\n' +
+    '  - 9 engineering sheets (plan, elevations, framing, details, schedule)\n\n' +
+    'Please review and advise on pricing and lead time.\n\n' +
+    'Kind regards,\n' +
+    'Roomi Pty Ltd\n' +
+    'ABN 36 660 862 760';
+
+  document.getElementById('review-send-modal').style.display = 'block';
+});
+document.getElementById('review-close').addEventListener('click', () => {
+  document.getElementById('review-send-modal').style.display = 'none';
+});
+document.getElementById('review-preview-btn').addEventListener('click', () => {
+  // Trigger the Export Engineering Plans flow (opens print preview)
+  document.getElementById('btn-export-eng').click();
+});
+document.getElementById('review-send-btn').addEventListener('click', () => {
+  // First trigger PDF export, then open mailto
+  document.getElementById('btn-export-eng').click();
+  // Open mailto with the composed email
+  setTimeout(() => {
+    const to = document.getElementById('review-email-to').value;
+    const cc = document.getElementById('review-email-cc').value;
+    const subject = encodeURIComponent(document.getElementById('review-email-subject').value);
+    const body = encodeURIComponent(document.getElementById('review-email-body').value +
+      '\n\n[Please attach the PDF that was just generated]');
+    let mailto = 'mailto:' + to + '?subject=' + subject + '&body=' + body;
+    if (cc) mailto += '&cc=' + cc;
+    window.open(mailto, '_self');
+    document.getElementById('review-send-modal').style.display = 'none';
+  }, 1000);
+});
+
 // Supplier order buttons
 document.getElementById('btn-save-order').addEventListener('click', () => {
   saveOrderFields();
@@ -5615,14 +5756,14 @@ function drawGeneralNotes(svg) {
 }
 
 /* --- Pick best scale --- */
-function pickScale(realMM, availPx) {
-  // Default to 1:20 for readable engineering prints.
-  // Only use larger scales if 1:20 doesn't fit.
-  const preferred = 20;
-  if (realMM / preferred <= availPx) return preferred;
-  // 1:20 doesn't fit — try larger scales
-  const scales = [25, 30, 40, 50, 75, 100];
+function pickScale(realMM, availPx, preferred) {
+  // Default to preferred scale (1:20 unless overridden).
+  // Only use larger scales if preferred doesn't fit.
+  const pref = preferred || 20;
+  if (realMM / pref <= availPx) return pref;
+  const scales = [15, 20, 25, 30, 40, 50, 75, 100];
   for (const s of scales) {
+    if (s <= pref) continue; // skip scales smaller than preferred
     if (realMM / s <= availPx) return s;
   }
   return Math.ceil(realMM / availPx);
@@ -5761,7 +5902,7 @@ function generateSideElevation(model) {
   const sideAreaW = SHEET_W - 2 * ENG_MARGIN - M * 2;
   const sideAreaH = SHEET_H - 2 * ENG_MARGIN - 60 - 20 - M;
   const maxSideH = model.columns.highCol + 400;
-  const sideScale = pickScale(Math.max(L, maxSideH), Math.min(sideAreaW - M, sideAreaH - M) * 0.98);
+  const sideScale = pickScale(Math.max(L, maxSideH), Math.min(sideAreaW - M, sideAreaH - M) * 0.98, 15);
   const sSc = 1 / sideScale;
   // Center the drawing
   const drawnSW = L * sSc, drawnSH = maxSideH * sSc;
