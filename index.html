@@ -846,6 +846,7 @@ body {
   <h1><span>ROOMI</span> — Portable Deck Configurator</h1>
   <div class="header-right">
     <button class="btn btn-outline" id="btn-show-panels">Show Panels</button>
+    <button class="btn btn-outline" id="btn-clear-cache" style="font-size:11px;padding:4px 10px;color:#c00;border-color:#c00;" title="Clear all saved data and reload">Clear Cache</button>
     <button class="btn btn-outline" id="btn-export-eng">Export Engineering Plans</button>
     <button class="btn" id="btn-review-send" style="background:#ff8844;color:#fff;">Review & Send</button>
     <button class="btn btn-outline" id="btn-export-pdf">Export All as PDF</button>
@@ -5753,6 +5754,12 @@ function initLiveDeckPaint() {
 /* ======================================================================
    SHOW PANELS — reset all hidden widgets back to visible
    ====================================================================== */
+document.getElementById('btn-clear-cache')?.addEventListener('click', () => {
+  if (confirm('Clear ALL saved data (projects, templates, autosave, components) and reload?')) {
+    Object.keys(localStorage).filter(k => k.startsWith('roomi-deck')).forEach(k => localStorage.removeItem(k));
+    location.reload();
+  }
+});
 document.getElementById('btn-show-panels').addEventListener('click', () => {
   // Reset config panel to its CSS default position
   const cp = document.getElementById('config-panel');
@@ -7938,27 +7945,32 @@ document.getElementById('fp-comp-apply')?.addEventListener('click', () => {
 document.getElementById('fp-comp-cancel')?.addEventListener('click', hideCompPopup);
 
 /* -- go -- */
+console.log('[Roomi] Starting...');
 try {
   loadAutoSave();
+  console.log('[Roomi] AutoSave loaded');
 } catch(e) {
-  console.warn('AutoSave load failed, using defaults:', e);
+  console.warn('[Roomi] AutoSave load failed:', e);
   localStorage.removeItem('roomi-deck-autosave');
 }
 try {
   init();
+  console.log('[Roomi] Init complete');
 } catch(e) {
-  console.error('Init failed:', e);
+  console.error('[Roomi] Init FAILED:', e);
 }
 try {
   initFloorPlanSync();
+  console.log('[Roomi] FloorPlan sync ready');
   initDraggableWidgets();
   initVisibilityToggles();
   initLiveDeckPaint();
   updateProjectList();
   renderComponentDefsEditor();
   pushUndoState();
+  console.log('[Roomi] All systems ready');
 } catch(e) {
-  console.warn('Post-init setup error:', e);
+  console.warn('[Roomi] Post-init error:', e);
 }
 </script>
 </body>
