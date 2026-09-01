@@ -4064,17 +4064,16 @@ function resetCameraView() {
 function init() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(SCENE_BG);
-  scene.fog = new THREE.Fog(SCENE_BG, 40, 80); // push fog further out
+  scene.fog = new THREE.Fog(SCENE_BG, 40, 80);
 
   const viewerEl = document.getElementById('viewer-section');
   const initW = viewerEl.clientWidth || 800;
   const initH = viewerEl.clientHeight || 500;
 
-  // Camera with generous clipping range to prevent vanishing
   camera = new THREE.PerspectiveCamera(45, initW / initH, 0.1, 500);
   camera.position.set(10, 6, 10);
 
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
   renderer.setSize(initW, initH);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -4082,17 +4081,23 @@ function init() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
 
-  // Lights
+  // Lights — explicit, no chaining
   scene.add(new THREE.AmbientLight(0xffffff, 0.5));
-  const dir = new THREE.DirectionalLight(0xffffff, 1.2);
-  dir.position.set(12, 18, 10);
-  dir.castShadow = true;
-  dir.shadow.mapSize.set(2048, 2048);
-  dir.shadow.camera.left = -20; dir.shadow.camera.right = 20;
-  dir.shadow.camera.top = 20;  dir.shadow.camera.bottom = -20;
-  scene.add(dir);
-  scene.add(new THREE.DirectionalLight(0x4ec6d0, 0.3).translateX(-6).translateY(4).translateZ(-6));
-  scene.add(new THREE.DirectionalLight(0xffffff, 0.4).translateX(-8).translateY(10).translateZ(-10));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(12, 18, 10);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(2048, 2048);
+  dirLight.shadow.camera.left = -20;
+  dirLight.shadow.camera.right = 20;
+  dirLight.shadow.camera.top = 20;
+  dirLight.shadow.camera.bottom = -20;
+  scene.add(dirLight);
+  const fillLight = new THREE.DirectionalLight(0x4ec6d0, 0.3);
+  fillLight.position.set(-6, 4, -6);
+  scene.add(fillLight);
+  const backLight = new THREE.DirectionalLight(0xffffff, 0.4);
+  backLight.position.set(-8, 10, -10);
+  scene.add(backLight);
 
   // Ground
   groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat.ground);
@@ -4103,35 +4108,19 @@ function init() {
   mainGrid = new THREE.GridHelper(60, 60, 0x444444, 0x333333);
   scene.add(mainGrid);
 
-  // OrbitControls — disable built-in zoom, use custom linear zoom
+  // OrbitControls — standard with zoom limits
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enableZoom = false;   // DISABLE built-in exponential zoom
+  controls.minDistance = 2;
+  controls.maxDistance = 40;
+  controls.zoomSpeed = 0.5;
   controls.maxPolarAngle = Math.PI * 0.85;
   controls.minPolarAngle = 0.05;
   controls.rotateSpeed = 0.6;
   controls.panSpeed = 0.5;
   controls.target.set(6, 1.5, 1.35);
   controls.update();
-
-  // CUSTOM LINEAR ZOOM — exactly 1 meter per scroll click, smooth
-  const ZOOM_STEP = 1.0;  // meters per scroll tick
-  const ZOOM_MIN = 2;     // closest distance
-  const ZOOM_MAX = 40;    // furthest distance
-  canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    // Direction from camera to target
-    const dir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
-    const currentDist = camera.position.distanceTo(controls.target);
-    // Scroll down (positive deltaY) = zoom out, scroll up = zoom in
-    const delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
-    const newDist = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, currentDist - delta));
-    // Move camera along the direction vector
-    camera.position.copy(controls.target).addScaledVector(dir, -(newDist));
-    controls.update();
-  }, { passive: false });
 
   // KEYBOARD NAVIGATION — WASD/arrows to orbit, QE to zoom, R to reset
   const keyState = {};
