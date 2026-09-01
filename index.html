@@ -892,6 +892,9 @@ body {
     <div class="config-row">
       <label>Deck Length</label>
       <select id="deck-length">
+        <option value="3">3 m</option>
+        <option value="4">4 m</option>
+        <option value="5">5 m</option>
         <option value="6">6 m</option>
         <option value="7">7 m</option>
         <option value="8">8 m</option>
@@ -4232,27 +4235,31 @@ function init() {
 
 /* -- rebuild -- */
 function rebuildDeck() {
-  pushUndoState(); // save state for undo
-  const lm = parseInt(document.getElementById('deck-length').value);
-  const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
-  const elevation = parseInt(document.getElementById('deck-elevation').value) || 0;
-  if (deckGroup) scene.remove(deckGroup);
-  clearStockObjects();
-  exitCarousel();
-  hideMaterialDetailPanel();
-  deckGroup = buildDeck(lm, wMM);
-  deckGroup.position.y = elevation * S;
-  scene.add(deckGroup);
-  storeAssembledPositions();
-  animationState = 'assembled';
-  isolatedGroup = null;
-  resetCameraView();
-  controls.update();
-  scene.background.setHex(SCENE_BG);
-  scene.fog = new THREE.Fog(SCENE_BG, 25, 50);
-  saveDeckConfig(lm, wMM);
-  updateAll(lm, wMM);
-  updateAutoCalcLabels();
+  try {
+    pushUndoState();
+    const lm = parseInt(document.getElementById('deck-length').value) || 12;
+    const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
+    const elevation = parseInt(document.getElementById('deck-elevation').value) || 0;
+    if (deckGroup) scene.remove(deckGroup);
+    clearStockObjects();
+    exitCarousel();
+    hideMaterialDetailPanel();
+    deckGroup = buildDeck(lm, wMM);
+    deckGroup.position.y = elevation * S;
+    scene.add(deckGroup);
+    storeAssembledPositions();
+    animationState = 'assembled';
+    isolatedGroup = null;
+    resetCameraView();
+    controls.update();
+    scene.background.setHex(SCENE_BG);
+    scene.fog = new THREE.Fog(SCENE_BG, 40, 80);
+    saveDeckConfig(lm, wMM);
+    updateAll(lm, wMM);
+    updateAutoCalcLabels();
+  } catch(e) {
+    console.error('rebuildDeck error:', e);
+  }
 }
 
 /* -- update auto-calc labels in advanced config -- */
@@ -7931,16 +7938,28 @@ document.getElementById('fp-comp-apply')?.addEventListener('click', () => {
 document.getElementById('fp-comp-cancel')?.addEventListener('click', hideCompPopup);
 
 /* -- go -- */
-// Try to restore autosave before init
-loadAutoSave();
-init();
-initFloorPlanSync();
-initDraggableWidgets();
-initVisibilityToggles();
-initLiveDeckPaint();
-updateProjectList();
-renderComponentDefsEditor();
-pushUndoState(); // initial state for undo
+try {
+  loadAutoSave();
+} catch(e) {
+  console.warn('AutoSave load failed, using defaults:', e);
+  localStorage.removeItem('roomi-deck-autosave');
+}
+try {
+  init();
+} catch(e) {
+  console.error('Init failed:', e);
+}
+try {
+  initFloorPlanSync();
+  initDraggableWidgets();
+  initVisibilityToggles();
+  initLiveDeckPaint();
+  updateProjectList();
+  renderComponentDefsEditor();
+  pushUndoState();
+} catch(e) {
+  console.warn('Post-init setup error:', e);
+}
 </script>
 </body>
 </html>
