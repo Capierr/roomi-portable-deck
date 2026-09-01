@@ -1068,6 +1068,13 @@ body {
               <option value="width">Along Width (slope)</option>
             </select>
           </div>
+          <div class="config-row-compact" style="border-top:1px solid rgba(78,198,208,0.2);padding-top:8px;margin-top:8px;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="cfg-low-side-pitch">
+              <span style="color:var(--teal);font-size:11px;">Low Side Pitch Deck</span>
+            </label>
+            <div class="auto-calc">Roof welded on low side. High side columns get adjustable screw brackets (200mm M20 threaded rod) for alignment to building.</div>
+          </div>
         </div>
       </div>
 
@@ -2515,10 +2522,12 @@ function buildDeck(lm, wMM) {
     }
   }
 
-  // Roof frame — follows COLUMN positions (deck edges), not I-beam positions
+  // Roof frame — rafters aligned with COLUMN positions, not niche spacing
   const rlY = colBase + p.lowCol*S;
   const rhY = colBase + p.highCol*S;
+  const lowSidePitch = document.getElementById('cfg-low-side-pitch')?.checked || false;
 
+  // Ridge beams along each side
   const ridgeLow = new THREE.Mesh(new THREE.BoxGeometry(p.L*S, 50*S, 100*S), mat.roofFrame);
   ridgeLow.position.set(cx, rlY, colZ0*S);
   groups.roofFrame.add(ridgeLow);
@@ -2526,16 +2535,68 @@ function buildDeck(lm, wMM) {
   ridgeHigh.position.set(cx, rhY, colZ1*S);
   groups.roofFrame.add(ridgeHigh);
 
-  for (let i = 0; i <= p.lengthNiches; i++) {
-    const x = Math.min(i*2000, p.L);
-    const dz = (colZ1 - colZ0)*S;
-    const rise = rhY - rlY;
-    const len = Math.sqrt(rise*rise + dz*dz);
-    const rafter = new THREE.Mesh(new THREE.BoxGeometry(100*S, 50*S, len), mat.roofFrame);
-    rafter.rotation.x = -Math.atan2(rise, dz);
-    const rafterCenterZ = (colZ0 + colZ1)/2 * S;
-    rafter.position.set(x*S, (rlY+rhY)/2, rafterCenterZ);
+  // Rafters — one at EACH column position, aligned directly above columns
+  const dz = (colZ1 - colZ0)*S;
+  const rise = rhY - rlY;
+  const rafterLen = Math.sqrt(rise*rise + dz*dz);
+  const rafterAngle = -Math.atan2(rise, dz);
+  const rafterCenterZ = (colZ0 + colZ1)/2 * S;
+  p.colPositionsArr.forEach(colX => {
+    const rafter = new THREE.Mesh(new THREE.BoxGeometry(100*S, 50*S, rafterLen), mat.roofFrame);
+    rafter.rotation.x = rafterAngle;
+    rafter.position.set(colX*S, (rlY+rhY)/2, rafterCenterZ);
     groups.roofFrame.add(rafter);
+  });
+
+  // Adjustable roof screws on HIGH side columns (when low side pitch mode)
+  // The screw sits INSIDE the column tube, threaded rod extends upward
+  // Screw: 50×50mm base plate, 200mm threaded rod (M20), top plate, nut, washer
+  if (lowSidePitch) {
+    const screwMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.9, roughness: 0.2 });
+    const nutMat = new THREE.MeshStandardMaterial({ color: 0x666666, metalness: 0.8, roughness: 0.3 });
+    p.colPositionsArr.forEach(colX => {
+      const screwGroup = new THREE.Group();
+      const colTopY = colBase + p.highCol*S;
+
+      // Base plate (inside column, at column top)
+      const basePlate = new THREE.Mesh(new THREE.BoxGeometry(50*S, 8*S, 50*S), screwMat);
+      basePlate.position.y = colTopY - 4*S;
+      screwGroup.add(basePlate);
+
+      // Threaded rod extending upward from column top
+      const rodLen = 200; // 200mm adjustment range
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(10*S, 10*S, rodLen*S, 12), screwMat);
+      rod.position.y = colTopY + rodLen/2*S;
+      screwGroup.add(rod);
+
+      // Thread ridges (visual spiral effect)
+      for (let tz = 0; tz < rodLen; tz += 10) {
+        const ridge = new THREE.Mesh(new THREE.TorusGeometry(10*S, 1*S, 4, 12), screwMat);
+        ridge.rotation.x = Math.PI/2;
+        ridge.position.y = colTopY + tz*S;
+        screwGroup.add(ridge);
+      }
+
+      // Top plate with hole
+      const topPlateY = colTopY + (rodLen - 5)*S;
+      const topPlate = new THREE.Mesh(new THREE.BoxGeometry(50*S, 8*S, 50*S), screwMat);
+      topPlate.position.y = topPlateY;
+      screwGroup.add(topPlate);
+
+      // Nut (hexagonal)
+      const nutGeo = new THREE.CylinderGeometry(15*S, 15*S, 20*S, 6);
+      const nut = new THREE.Mesh(nutGeo, nutMat);
+      nut.position.y = topPlateY - 15*S;
+      screwGroup.add(nut);
+
+      // Washer
+      const washer = new THREE.Mesh(new THREE.CylinderGeometry(20*S, 20*S, 3*S, 16), screwMat);
+      washer.position.y = topPlateY - 3*S;
+      screwGroup.add(washer);
+
+      screwGroup.position.set(colX*S, 0, colZ1*S);
+      groups.roofFrame.add(screwGroup);
+    });
   }
 
   // Roof panel — follows column/deck edge positions, not I-beams
@@ -5384,6 +5445,10 @@ document.querySelectorAll('#config-panel input[type="number"], #config-panel inp
 // Color pickers need input event for live preview
 document.querySelectorAll('#config-panel input[type="color"]').forEach(el => {
   el.addEventListener('input', rebuildDeck);
+});
+// Checkboxes in config panel
+document.querySelectorAll('#config-panel input[type="checkbox"]').forEach(el => {
+  el.addEventListener('change', rebuildDeck);
 });
 
 // Template buttons
