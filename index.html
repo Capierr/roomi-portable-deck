@@ -110,8 +110,12 @@ body {
   white-space: nowrap;
 }
 #three-canvas {
+  width: 100% !important;
+  height: 100% !important;
   display: block;
   touch-action: none;
+  position: absolute;
+  top: 0; left: 0;
 }
 
 /* Carousel overlay */
@@ -831,8 +835,7 @@ body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* Default page size — overridden by dynamic-page-style when using paper selector */
-  @page { size: A4 landscape; margin: 6mm; }
+  @page { size: A4 landscape; margin: 8mm; }
 }
 </style>
 </head>
@@ -1068,12 +1071,10 @@ body {
               <option value="width">Along Width (slope)</option>
             </select>
           </div>
-          <div class="config-row-compact" style="border-top:1px solid rgba(78,198,208,0.2);padding-top:8px;margin-top:8px;">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="cfg-low-side-pitch">
-              <span style="color:var(--teal);font-size:11px;">Low Side Pitch Deck</span>
-            </label>
-            <div class="auto-calc">Roof welded on low side. High side columns get adjustable screw brackets (200mm M20 threaded rod) for alignment to building.</div>
+          <div class="config-row-compact" style="display:flex;align-items:center;gap:8px;">
+            <label style="flex:1;">Low-Side Pitch</label>
+            <input type="checkbox" id="cfg-low-side-pitch" title="Add slight pitch to low side for drainage">
+            <span style="font-size:11px;color:#888;">Drainage pitch</span>
           </div>
         </div>
       </div>
@@ -1127,20 +1128,20 @@ body {
         </div>
       </div>
 
-      <!-- Section: Component Definitions -->
+      <!-- Section: Components -->
       <div class="config-section">
         <div class="config-section-header" data-section="cfg-sect-components">
-          <span>Component Definitions</span><span>&#9660;</span>
+          <span>Components</span><span>&#9660;</span>
         </div>
         <div class="config-section-body" id="cfg-sect-components">
-          <p style="font-size:10px;color:rgba(255,255,255,0.5);margin-bottom:8px;">
-            Define base parameters for each component type. Changes affect all new builds.
-          </p>
-          <div id="component-defs-editor"></div>
-          <div style="margin-top:8px;display:flex;gap:4px;">
-            <button id="comp-defs-save" style="font-size:10px;padding:3px 10px;background:#4ec6d0;border:none;border-radius:3px;color:#1b2d50;font-weight:700;cursor:pointer;">Save</button>
-            <button id="comp-defs-reset" style="font-size:10px;padding:3px 10px;background:rgba(255,255,255,0.1);border:1px solid #4ec6d0;border-radius:3px;color:#4ec6d0;cursor:pointer;">Reset Defaults</button>
+          <div id="component-palette" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">
+            <!-- Component buttons populated by JS -->
           </div>
+          <div class="config-row-compact" style="display:flex;gap:4px;">
+            <button id="btn-add-custom-component" style="font-size:10px;padding:2px 8px;background:#4ec6d0;border:none;border-radius:3px;color:#1b2d50;font-weight:700;cursor:pointer;">+ Custom</button>
+            <button id="btn-reset-components" style="font-size:10px;padding:2px 8px;background:rgba(255,255,255,0.1);border:1px solid #c00;border-radius:3px;color:#c00;cursor:pointer;">Reset</button>
+          </div>
+          <div id="component-settings" style="margin-top:8px;font-size:11px;color:rgba(255,255,255,0.7);"></div>
         </div>
       </div>
 
@@ -1171,7 +1172,6 @@ body {
       <div class="toolbar-btn mat-toggle" data-mat="roofPanels"><span class="vis-toggle" data-vis="roofPanels" title="Show/Hide">&#128065;</span><span class="color-dot" style="background:#E8DFD0;"></span>Roof Panels</div>
       <div class="toolbar-btn mat-toggle" data-mat="flashings"><span class="vis-toggle" data-vis="flashings" title="Show/Hide">&#128065;</span><span class="color-dot" style="background:#c0c0c0;"></span>Flashings</div>
       <div class="toolbar-btn mat-toggle" data-mat="decking"><span class="vis-toggle" data-vis="decking" title="Show/Hide">&#128065;</span><span class="color-dot" style="background:#b5834a;"></span>Eco-deck</div>
-      <div class="toolbar-btn mat-toggle" data-mat="custom"><span class="vis-toggle" data-vis="custom" title="Show/Hide">&#128065;</span><span class="color-dot" style="background:#ff6600;"></span>Custom Parts</div>
       <div style="margin-top:8px;border-top:1px solid rgba(78,198,208,0.2);padding-top:8px;">
         <label style="font-size:10px;color:var(--gray-300);display:block;margin-bottom:4px;">Deck Paint Color</label>
         <input type="color" id="live-deck-color" value="#b5834a" style="width:100%;height:28px;border:1px solid var(--teal);border-radius:3px;cursor:pointer;">
@@ -1269,8 +1269,8 @@ body {
             <option value="A5">A5 Landscape</option>
           </select>
         </label>
-        <button class="btn btn-sm btn-outline" id="eng-export-svg">Export SVG</button>
-        <button class="btn btn-sm btn-outline" id="eng-export-all">Export All</button>
+        <button class="btn btn-sm btn-outline" id="eng-export-svg">Export SVG (CAD)</button>
+        <button class="btn btn-sm btn-outline" id="eng-export-all">Export All Sheets</button>
         <button class="btn btn-sm" id="eng-export-pdf">Print / PDF</button>
       </div>
     </div>
@@ -1344,30 +1344,8 @@ body {
       </label>
       <button class="btn btn-sm btn-outline" id="fp-zoom-fit" style="font-size:10px;padding:2px 8px;">Fit</button>
     </div>
-    <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;padding:8px;background:#f0f2f5;border-radius:6px;" class="no-print" id="fp-component-palette">
-      <span style="font-size:11px;color:#888;line-height:28px;">Place:</span>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="ibeam">I-Beam</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="crossbar">Crossbar</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="frame">Frame</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="column">Column</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="reinforcement">Reinforcement</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="roofBeam">Roof Beam</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="roofPanel">Roof Panel</button>
-      <button class="btn btn-sm btn-outline fp-place-btn" data-comp="decking">Decking</button>
-      <span style="color:#ccc;">|</span>
-      <button class="btn btn-sm" id="fp-select-mode" style="background:#1b2d50;color:#4ec6d0;">Select</button>
-      <button class="btn btn-sm btn-outline" id="fp-delete-selected">Delete Selected</button>
-    </div>
     <div class="drawing-container" style="min-height:500px;max-height:70vh;position:relative;overflow:auto;background:#e8e8e8;cursor:grab;">
       <div id="fp-svg-wrap" style="min-height:480px;transform-origin:top left;background:#fff;display:inline-block;"></div>
-      <div id="fp-comp-popup" style="display:none;position:absolute;background:#fff;border:2px solid #1b2d50;border-radius:8px;padding:12px;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,0.2);min-width:220px;">
-        <div style="font-weight:700;color:#1b2d50;margin-bottom:8px;" id="fp-comp-popup-title">Edit Component</div>
-        <div id="fp-comp-popup-fields"></div>
-        <div style="display:flex;gap:4px;margin-top:8px;">
-          <button class="btn btn-sm" id="fp-comp-apply" style="font-size:11px;">Apply</button>
-          <button class="btn btn-sm btn-outline" id="fp-comp-cancel" style="font-size:11px;">Cancel</button>
-        </div>
-      </div>
     </div>
     <div style="margin-top:16px;" class="two-col">
       <div>
@@ -1579,7 +1557,7 @@ body {
           <strong>I-Beam (UBI 180):</strong> AS/NZS 3679.1 Grade 300<br>
           Hot-rolled structural steel sections.<br>
           Minimum yield strength: 300 MPa<br>
-          Flange width: 90mm, Depth: 180mm
+          Flange width: 90mm, Depth: 175mm
         </div>
       </div>
     </div>
@@ -1738,67 +1716,6 @@ function saveCutNotes(notes) {
 }
 let cutCustomNotes = loadCutNotes();
 
-/* ======================================================================
-   COMPONENT DEFINITIONS SYSTEM — persistent base parameters
-   ====================================================================== */
-const DEFAULT_COMPONENT_DEFS = {
-  'ibeam': { name: 'I-Beam', profile: 'UBI 180', depth: 175, flangeWidth: 90, flangeThick: 10, webThick: 8, color: '#2a2a2a' },
-  'crossbar': { name: 'Crossbar', profile: 'SHS 89x89x5', width: 89, height: 89, thick: 5, color: '#1a1a1a' },
-  'frame': { name: 'Frame', profile: 'RHS 100x50x2', height: 100, width: 50, thick: 2, color: '#3d3d3d' },
-  'column': { name: 'Column', profile: 'SHS 75x75x3', width: 75, depth: 75, thick: 3, color: '#555555' },
-  'reinforcement': { name: 'Reinforcement', profile: 'RHS 100x50x2', height: 100, width: 50, thick: 2, color: '#cc4400' },
-  'roofBeam': { name: 'Roof Beam', profile: 'RHS 100x50x2', height: 100, width: 50, thick: 2, color: '#666666' },
-  'roofPanel': { name: 'Roof Panel', profile: 'EPS Sandwich', thick: 100, panelWidth: 1100, color: '#E8DFD0' },
-  'decking': { name: 'Eco-deck', profile: '140x25mm', boardWidth: 140, thick: 25, color: '#b5834a' },
-  'flashing': { name: 'Flashing', profile: 'Colorbond', thick: 0.5, color: '#c0c0c0' },
-};
-
-function getComponentDefs() {
-  try {
-    const saved = localStorage.getItem('roomi-deck-component-defs');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      // Merge with defaults so new keys are included
-      const merged = {};
-      for (const k of Object.keys(DEFAULT_COMPONENT_DEFS)) {
-        merged[k] = { ...DEFAULT_COMPONENT_DEFS[k], ...(parsed[k] || {}) };
-      }
-      return merged;
-    }
-  } catch(e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_COMPONENT_DEFS));
-}
-
-function saveComponentDefs(defs) {
-  try { localStorage.setItem('roomi-deck-component-defs', JSON.stringify(defs)); } catch(e) {}
-}
-
-function getComponentDef(type) {
-  const defs = getComponentDefs();
-  return defs[type] || DEFAULT_COMPONENT_DEFS[type] || { name: type, color: '#999999' };
-}
-
-/* ======================================================================
-   CUSTOM PLACED COMPONENTS — on top of standard build
-   ====================================================================== */
-let customComponents = []; // { id, type, x, y, z, width, height, depth, rotation, locked }
-let placementMode = null; // null or component type string
-let selectedCustomComp = null; // id of selected component
-let _fpDragComp = null; // drag state for moving components
-let _compIdCounter = Date.now();
-
-function saveCustomComponents() {
-  try { localStorage.setItem('roomi-deck-custom-components', JSON.stringify(customComponents)); } catch(e) {}
-}
-
-function loadCustomComponents() {
-  try {
-    customComponents = JSON.parse(localStorage.getItem('roomi-deck-custom-components') || '[]');
-  } catch(e) { customComponents = []; }
-}
-
-function generateCompId() { return 'cc-' + (++_compIdCounter); }
-
 /* -- Load/save last deck config -- */
 function loadDeckConfig() {
   try {
@@ -1850,6 +1767,99 @@ for (let l = 3; l <= 15; l++) {
   BUILTIN_TEMPLATES.push(_mkTpl(l, 1800));
   BUILTIN_TEMPLATES.push(_mkTpl(l, 2650));
 }
+
+/* ======================================================================
+   COMPONENT DEFINITIONS — Default structural components
+   ====================================================================== */
+const DEFAULT_COMPONENT_DEFS = {
+  'ibeam-ubi180': { name: 'UBI 180 I-Beam', type: 'ibeam', depth: 175, flangeWidth: 90, flangeThick: 10, webThick: 8, material: 'Steel Grade 300', weight: 22.3, unit: 'kg/m' },
+  'col-75x75x3': { name: 'SHS 75×75×3 Column', type: 'column', width: 75, depth: 75, thick: 3, material: 'Steel Grade 350', weight: 6.71, unit: 'kg/m' },
+  'rhs-100x50x2': { name: 'RHS 100×50×2 Reinf.', type: 'reinforcement', width: 100, depth: 50, thick: 2, material: 'Steel Grade 250', weight: 4.66, unit: 'kg/m' },
+  'crossbar-89x89': { name: 'SHS 89×89 Crossbar', type: 'crossbar', width: 89, depth: 89, thick: 3.5, material: 'Steel Grade 350', weight: 9.33, unit: 'kg/m' },
+  'frame-100x50': { name: 'RHS 100×50 Frame', type: 'frame', width: 100, depth: 50, thick: 2, material: 'Steel Grade 250', weight: 4.66, unit: 'kg/m' },
+  'rafter-100x50': { name: 'RHS 100×50 Rafter', type: 'rafter', width: 100, depth: 50, thick: 2, material: 'Steel Grade 250', weight: 4.66, unit: 'kg/m' },
+  'deck-board': { name: 'Deck Board 140×19', type: 'decking', width: 140, thick: 19, material: 'Spotted Gum / Composite', weight: 2.1, unit: 'kg/m' },
+  'roof-panel': { name: 'EPS Roof Panel', type: 'roof', thick: 100, material: 'Colorbond EPS', rValue: 2.8, weight: 11.5, unit: 'kg/m²' },
+};
+
+function getComponentDefs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('roomi-deck-components') || 'null');
+    if (saved) return { ...DEFAULT_COMPONENT_DEFS, ...saved };
+  } catch(e) {}
+  return { ...DEFAULT_COMPONENT_DEFS };
+}
+
+function saveComponentDefs(defs) {
+  // Only save non-default overrides
+  const overrides = {};
+  for (const [k, v] of Object.entries(defs)) {
+    if (!DEFAULT_COMPONENT_DEFS[k] || JSON.stringify(v) !== JSON.stringify(DEFAULT_COMPONENT_DEFS[k])) {
+      overrides[k] = v;
+    }
+  }
+  localStorage.setItem('roomi-deck-components', JSON.stringify(overrides));
+}
+
+function renderComponentPalette() {
+  const palette = document.getElementById('component-palette');
+  if (!palette) return;
+  const defs = getComponentDefs();
+  palette.innerHTML = '';
+  for (const [key, comp] of Object.entries(defs)) {
+    const btn = document.createElement('button');
+    btn.style.cssText = 'font-size:9px;padding:2px 6px;border:1px solid rgba(78,198,208,0.4);background:rgba(255,255,255,0.05);color:#fff;border-radius:3px;cursor:pointer;';
+    btn.textContent = comp.name;
+    btn.title = comp.material + ' — ' + comp.weight + ' ' + comp.unit;
+    btn.addEventListener('click', () => showComponentDetail(key));
+    palette.appendChild(btn);
+  }
+}
+
+function showComponentDetail(key) {
+  const defs = getComponentDefs();
+  const comp = defs[key];
+  if (!comp) return;
+  const settings = document.getElementById('component-settings');
+  if (!settings) return;
+  let html = '<div style="background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;">';
+  html += '<strong style="color:#4ec6d0;">' + comp.name + '</strong><br>';
+  html += '<span style="color:#888;">Type:</span> ' + comp.type + '<br>';
+  html += '<span style="color:#888;">Material:</span> ' + comp.material + '<br>';
+  html += '<span style="color:#888;">Weight:</span> ' + comp.weight + ' ' + comp.unit + '<br>';
+  if (comp.width) html += '<span style="color:#888;">Width:</span> ' + comp.width + 'mm<br>';
+  if (comp.depth) html += '<span style="color:#888;">Depth:</span> ' + comp.depth + 'mm<br>';
+  if (comp.thick) html += '<span style="color:#888;">Thickness:</span> ' + comp.thick + 'mm<br>';
+  if (comp.rValue) html += '<span style="color:#888;">R-Value:</span> ' + comp.rValue + '<br>';
+  html += '</div>';
+  settings.innerHTML = html;
+}
+
+// Init component palette on load
+setTimeout(renderComponentPalette, 100);
+
+// Component button handlers
+document.getElementById('btn-add-custom-component')?.addEventListener('click', () => {
+  const name = prompt('Component name:');
+  if (!name) return;
+  const type = prompt('Type (ibeam/column/frame/rafter/crossbar/reinforcement/decking/roof):') || 'custom';
+  const material = prompt('Material:') || 'Custom';
+  const weight = parseFloat(prompt('Weight (kg/m or kg/m²):') || '0');
+  const defs = getComponentDefs();
+  const key = 'custom-' + Date.now();
+  defs[key] = { name, type, material, weight, unit: 'kg/m' };
+  saveComponentDefs(defs);
+  renderComponentPalette();
+});
+
+document.getElementById('btn-reset-components')?.addEventListener('click', () => {
+  if (confirm('Reset all components to defaults?')) {
+    localStorage.removeItem('roomi-deck-components');
+    renderComponentPalette();
+    const settings = document.getElementById('component-settings');
+    if (settings) settings.innerHTML = '';
+  }
+});
 
 /* ======================================================================
    PROJECT MANAGEMENT — save/load/search projects
@@ -2230,7 +2240,8 @@ const S = 0.001; // mm to metres
    ====================================================================== */
 function makeIBeam(length) {
   const g = new THREE.Group();
-  const d = 175, fw = 90, ft = 10, wt = 8; // UBI 180 actual depth is 175mm
+  const d = 175, // UBI 180 actual depth 175mm
+        fw = 90, ft = 10, wt = 8;
   const botCut = 200; // bottom is 200mm shorter on EACH end (400mm total)
   const botLen = length - botCut * 2;
   const holeD = 30; // 30mm bolt hole
@@ -2345,7 +2356,7 @@ function buildDeck(lm, wMM) {
   matOrigColors.decking.color = mat.decking.color.getHex();
   matOrigColors.roofPanel.color = mat.roofPanel.color.getHex();
 
-  const ibeamCenterY = 87.5*S; // center of 175mm UBI 180 I-beam
+  const ibeamCenterY = 87.5*S; // center of 175mm I-beam at 87.5mm above ground
 
   const groups = {
     ibeams: new THREE.Group(),
@@ -2378,7 +2389,7 @@ function buildDeck(lm, wMM) {
   // Floor frame — using dynamic frame grid, height and width from config
   const fH = p.frameHeight * S;  // frame member height (e.g. 100mm)
   const fW = p.frameWidth * S;   // frame member width (e.g. 50mm)
-  const fy = ibeamCenterY + 87.5*S + fH/2;  // center Y on top of I-beam top flange (175/2=87.5)
+  const fy = ibeamCenterY + 87.5*S + fH/2;  // center Y on top of I-beam flange
 
   // X bars (lengthwise members running along deck length, spaced across width)
   const wDiv = p.W / p.widthNiches;
@@ -2484,7 +2495,7 @@ function buildDeck(lm, wMM) {
 
   // Columns + base reinforcement — INDEPENDENT of I-beam spacing
   // Columns sit at the DECK EDGES (z=0 low side, z=W high side), not at I-beam positions
-  const colBase = ibeamCenterY + 87.5*S; // top of I-beam flange (175/2=87.5)
+  const colBase = ibeamCenterY + 87.5*S;
   const colZ0 = 0;      // low side column Z (at deck edge)
   const colZ1 = p.W;    // high side column Z (at deck edge)
   // Columns at positions from colPositionsArr (always includes corners)
@@ -2522,12 +2533,10 @@ function buildDeck(lm, wMM) {
     }
   }
 
-  // Roof frame — rafters aligned with COLUMN positions, not niche spacing
+  // Roof frame — follows COLUMN positions (deck edges), not I-beam positions
   const rlY = colBase + p.lowCol*S;
   const rhY = colBase + p.highCol*S;
-  const lowSidePitch = document.getElementById('cfg-low-side-pitch')?.checked || false;
 
-  // Ridge beams along each side
   const ridgeLow = new THREE.Mesh(new THREE.BoxGeometry(p.L*S, 50*S, 100*S), mat.roofFrame);
   ridgeLow.position.set(cx, rlY, colZ0*S);
   groups.roofFrame.add(ridgeLow);
@@ -2535,68 +2544,16 @@ function buildDeck(lm, wMM) {
   ridgeHigh.position.set(cx, rhY, colZ1*S);
   groups.roofFrame.add(ridgeHigh);
 
-  // Rafters — one at EACH column position, aligned directly above columns
-  const dz = (colZ1 - colZ0)*S;
-  const rise = rhY - rlY;
-  const rafterLen = Math.sqrt(rise*rise + dz*dz);
-  const rafterAngle = -Math.atan2(rise, dz);
-  const rafterCenterZ = (colZ0 + colZ1)/2 * S;
-  p.colPositionsArr.forEach(colX => {
-    const rafter = new THREE.Mesh(new THREE.BoxGeometry(100*S, 50*S, rafterLen), mat.roofFrame);
-    rafter.rotation.x = rafterAngle;
-    rafter.position.set(colX*S, (rlY+rhY)/2, rafterCenterZ);
+  for (let i = 0; i <= p.lengthNiches; i++) {
+    const x = Math.min(i*2000, p.L);
+    const dz = (colZ1 - colZ0)*S;
+    const rise = rhY - rlY;
+    const len = Math.sqrt(rise*rise + dz*dz);
+    const rafter = new THREE.Mesh(new THREE.BoxGeometry(100*S, 50*S, len), mat.roofFrame);
+    rafter.rotation.x = -Math.atan2(rise, dz);
+    const rafterCenterZ = (colZ0 + colZ1)/2 * S;
+    rafter.position.set(x*S, (rlY+rhY)/2, rafterCenterZ);
     groups.roofFrame.add(rafter);
-  });
-
-  // Adjustable roof screws on HIGH side columns (when low side pitch mode)
-  // The screw sits INSIDE the column tube, threaded rod extends upward
-  // Screw: 50×50mm base plate, 200mm threaded rod (M20), top plate, nut, washer
-  if (lowSidePitch) {
-    const screwMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.9, roughness: 0.2 });
-    const nutMat = new THREE.MeshStandardMaterial({ color: 0x666666, metalness: 0.8, roughness: 0.3 });
-    p.colPositionsArr.forEach(colX => {
-      const screwGroup = new THREE.Group();
-      const colTopY = colBase + p.highCol*S;
-
-      // Base plate (inside column, at column top)
-      const basePlate = new THREE.Mesh(new THREE.BoxGeometry(50*S, 8*S, 50*S), screwMat);
-      basePlate.position.y = colTopY - 4*S;
-      screwGroup.add(basePlate);
-
-      // Threaded rod extending upward from column top
-      const rodLen = 200; // 200mm adjustment range
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(10*S, 10*S, rodLen*S, 12), screwMat);
-      rod.position.y = colTopY + rodLen/2*S;
-      screwGroup.add(rod);
-
-      // Thread ridges (visual spiral effect)
-      for (let tz = 0; tz < rodLen; tz += 10) {
-        const ridge = new THREE.Mesh(new THREE.TorusGeometry(10*S, 1*S, 4, 12), screwMat);
-        ridge.rotation.x = Math.PI/2;
-        ridge.position.y = colTopY + tz*S;
-        screwGroup.add(ridge);
-      }
-
-      // Top plate with hole
-      const topPlateY = colTopY + (rodLen - 5)*S;
-      const topPlate = new THREE.Mesh(new THREE.BoxGeometry(50*S, 8*S, 50*S), screwMat);
-      topPlate.position.y = topPlateY;
-      screwGroup.add(topPlate);
-
-      // Nut (hexagonal)
-      const nutGeo = new THREE.CylinderGeometry(15*S, 15*S, 20*S, 6);
-      const nut = new THREE.Mesh(nutGeo, nutMat);
-      nut.position.y = topPlateY - 15*S;
-      screwGroup.add(nut);
-
-      // Washer
-      const washer = new THREE.Mesh(new THREE.CylinderGeometry(20*S, 20*S, 3*S, 16), screwMat);
-      washer.position.y = topPlateY - 3*S;
-      screwGroup.add(washer);
-
-      screwGroup.position.set(colX*S, 0, colZ1*S);
-      groups.roofFrame.add(screwGroup);
-    });
   }
 
   // Roof panel — follows column/deck edge positions, not I-beams
@@ -2660,6 +2617,25 @@ function buildDeck(lm, wMM) {
     const panelCenterZ = rafterCenterZ - (thickness/2) * Math.sin(angle);
     roofMesh.position.set(cx, panelCenterY, panelCenterZ);
     groups.roofPanels.add(roofMesh);
+
+    // Roof screws — small cylinders on top of roof panel
+    if (document.getElementById('cfg-low-side-pitch')?.checked) {
+      const screwGeo = new THREE.CylinderGeometry(4*S, 4*S, 12*S, 6);
+      const screwMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.3 });
+      const screwSpacingX = 500; // mm along length
+      const screwSpacingZ = p.W / 3; // 3 rows across width
+      for (let sx = screwSpacingX/2; sx < p.L; sx += screwSpacingX) {
+        for (let row = 0; row < 3; row++) {
+          const sz = colZ0 + screwSpacingZ * (row + 0.5);
+          const t = (sz - colZ0) / (colZ1 - colZ0);
+          const screwY = rlY + rise * t + thickness * Math.cos(angle) + 6*S;
+          const screwZ = colZ0*S + (colZ1 - colZ0)*S * t;
+          const screw = new THREE.Mesh(screwGeo, screwMat);
+          screw.position.set(sx*S, screwY, screwZ);
+          groups.roofPanels.add(screw);
+        }
+      }
+    }
   }
 
   // Flashings
@@ -2687,25 +2663,6 @@ function buildDeck(lm, wMM) {
     fh.position.set(cx, rhY - flashDrop/2 + 25*S, colZ1*S + flashThickness/2);
     groups.flashings.add(fh);
   }
-
-  // Custom placed components
-  const customGroup = new THREE.Group();
-  customGroup.name = 'custom';
-  customComponents.forEach(comp => {
-    const def = getComponentDef(comp.type);
-    const cMat = new THREE.MeshStandardMaterial({ color: def.color || '#999999', metalness: 0.6, roughness: 0.4 });
-    const cW = (comp.width || 100) * S;
-    const cH = (comp.height || 100) * S;
-    const cD = (comp.depth || 100) * S;
-    const geo = new THREE.BoxGeometry(cW, cH, cD);
-    const mesh = new THREE.Mesh(geo, cMat);
-    mesh.position.set(comp.x * S, (comp.z + (comp.height||100)/2) * S, comp.y * S);
-    if (comp.rotation) mesh.rotation.y = comp.rotation * Math.PI / 180;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    customGroup.add(mesh);
-  });
-  groups.custom = customGroup;
 
   for (const key of Object.keys(groups)) root.add(groups[key]);
   materialGroups = groups;
@@ -3024,7 +2981,7 @@ function stockLayout() {
 
   // Calculate rafter length for panel dimensions
   const ibeamCenterY = 87.5*S;
-  const colBase = ibeamCenterY + 87.5*S; // top of I-beam flange (175/2=87.5)
+  const colBase = ibeamCenterY + 87.5*S;
   const rlY = colBase + p.lowCol*S;
   const rhY = colBase + p.highCol*S;
   const rise = rhY - rlY;
@@ -3332,7 +3289,7 @@ function getMaterialDetailInfo(key) {
   const info = {
     ibeams: {
       name: 'I-Beams',
-      profile: 'UBI 180 (180mm H, 90mm flange, 30mm lips)',
+      profile: 'UBI 180 (175mm H, 90mm flange, 30mm lips)',
       applied: 'Two main chassis beams running full deck length, centres ' + p.ibeamSpacing + 'mm apart, inset ' + Math.round(p.ibeamInset) + 'mm from each edge',
       grade: 'AS/NZS 3679.1 Grade 300',
       yieldStrength: '300 MPa',
@@ -3566,7 +3523,7 @@ function getCarouselStages() {
   const p = getParams(lm, wMM);
   const cx = p.L/2*S, cz = p.W/2*S;
   const ibeamCenterY = 87.5*S;
-  const colBase = ibeamCenterY + 87.5*S; // top of I-beam flange (175/2=87.5)
+  const colBase = ibeamCenterY + 87.5*S;
   const rlY = colBase + p.lowCol*S;
   const rhY = colBase + p.highCol*S;
 
@@ -3849,8 +3806,8 @@ function showCarouselDimensions(stageIndex) {
   const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
   const p = getParams(lm, wMM);
   const elev = (parseInt(document.getElementById('deck-elevation')?.value) || 0) * S;
-  const iby = 87.5*S + elev;  // I-beam center (175/2)
-  const colBase = iby + 87.5*S; // top of I-beam flange
+  const iby = 87.5*S + elev;
+  const colBase = iby + 87.5*S;
 
   // Common dimension points
   const L = p.L * S, W = p.W * S;
@@ -3872,7 +3829,7 @@ function showCarouselDimensions(stageIndex) {
   if (stage.name === 'I-Beams') {
     addDim3d(new THREE.Vector3(0, iby, p.ibeamZ0*S), new THREE.Vector3(0, iby, p.ibeamZ1*S), p.ibeamSpacing + 'mm c/c');
     addDim3d(new THREE.Vector3(0, iby-87.5*S, 0), new THREE.Vector3(0, iby+87.5*S, 0), '175mm depth');
-    info += 'Profile: UBI 180 (180×90mm)<br>Qty: 2<br>Length: ' + p.L + 'mm (top), ' + (p.L-400) + 'mm (bottom)<br>';
+    info += 'Profile: UBI 180 (175×90mm)<br>Qty: 2<br>Length: ' + p.L + 'mm (top), ' + (p.L-400) + 'mm (bottom)<br>';
     info += 'Spacing: ' + p.ibeamSpacing + 'mm c/c<br>Inset: ' + Math.round(p.ibeamInset) + 'mm each side';
   } else if (stage.name === 'Columns') {
     p.colPositionsArr.forEach((cx, i) => {
@@ -4060,16 +4017,17 @@ function resetCameraView() {
 function init() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(SCENE_BG);
-  scene.fog = new THREE.Fog(SCENE_BG, 40, 80);
+  scene.fog = new THREE.Fog(SCENE_BG, 40, 80); // push fog further out
 
   const viewerEl = document.getElementById('viewer-section');
   const initW = viewerEl.clientWidth || 800;
   const initH = viewerEl.clientHeight || 500;
 
+  // Camera with generous clipping range to prevent vanishing
   camera = new THREE.PerspectiveCamera(45, initW / initH, 0.1, 500);
   camera.position.set(10, 6, 10);
 
-  renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(initW, initH);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -4077,23 +4035,17 @@ function init() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
 
-  // Lights — explicit, no chaining
+  // Lights
   scene.add(new THREE.AmbientLight(0xffffff, 0.5));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-  dirLight.position.set(12, 18, 10);
-  dirLight.castShadow = true;
-  dirLight.shadow.mapSize.set(2048, 2048);
-  dirLight.shadow.camera.left = -20;
-  dirLight.shadow.camera.right = 20;
-  dirLight.shadow.camera.top = 20;
-  dirLight.shadow.camera.bottom = -20;
-  scene.add(dirLight);
-  const fillLight = new THREE.DirectionalLight(0x4ec6d0, 0.3);
-  fillLight.position.set(-6, 4, -6);
-  scene.add(fillLight);
-  const backLight = new THREE.DirectionalLight(0xffffff, 0.4);
-  backLight.position.set(-8, 10, -10);
-  scene.add(backLight);
+  const dir = new THREE.DirectionalLight(0xffffff, 1.2);
+  dir.position.set(12, 18, 10);
+  dir.castShadow = true;
+  dir.shadow.mapSize.set(2048, 2048);
+  dir.shadow.camera.left = -20; dir.shadow.camera.right = 20;
+  dir.shadow.camera.top = 20;  dir.shadow.camera.bottom = -20;
+  scene.add(dir);
+  scene.add(new THREE.DirectionalLight(0x4ec6d0, 0.3).translateX(-6).translateY(4).translateZ(-6));
+  scene.add(new THREE.DirectionalLight(0xffffff, 0.4).translateX(-8).translateY(10).translateZ(-10));
 
   // Ground
   groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat.ground);
@@ -4104,19 +4056,35 @@ function init() {
   mainGrid = new THREE.GridHelper(60, 60, 0x444444, 0x333333);
   scene.add(mainGrid);
 
-  // OrbitControls — standard with zoom limits
+  // OrbitControls — disable built-in zoom, use custom linear zoom
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.minDistance = 2;
-  controls.maxDistance = 40;
-  controls.zoomSpeed = 0.5;
+  controls.enableZoom = false;   // DISABLE built-in exponential zoom
   controls.maxPolarAngle = Math.PI * 0.85;
   controls.minPolarAngle = 0.05;
   controls.rotateSpeed = 0.6;
   controls.panSpeed = 0.5;
   controls.target.set(6, 1.5, 1.35);
   controls.update();
+
+  // CUSTOM LINEAR ZOOM — exactly 1 meter per scroll click, smooth
+  const ZOOM_STEP = 1.0;  // meters per scroll tick
+  const ZOOM_MIN = 2;     // closest distance
+  const ZOOM_MAX = 40;    // furthest distance
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Direction from camera to target
+    const dir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
+    const currentDist = camera.position.distanceTo(controls.target);
+    // Scroll down (positive deltaY) = zoom out, scroll up = zoom in
+    const delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
+    const newDist = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, currentDist - delta));
+    // Move camera along the direction vector
+    camera.position.copy(controls.target).addScaledVector(dir, -(newDist));
+    controls.update();
+  }, { passive: false });
 
   // KEYBOARD NAVIGATION — WASD/arrows to orbit, QE to zoom, R to reset
   const keyState = {};
@@ -4144,9 +4112,6 @@ function init() {
       document.getElementById('deck-width').value = savedConfig.width;
     }
   }
-
-  // Load custom components
-  loadCustomComponents();
 
   // Load saved order fields
   loadOrderFields();
@@ -4221,31 +4186,27 @@ function init() {
 
 /* -- rebuild -- */
 function rebuildDeck() {
-  try {
-    pushUndoState();
-    const lm = parseInt(document.getElementById('deck-length').value) || 12;
-    const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
-    const elevation = parseInt(document.getElementById('deck-elevation').value) || 0;
-    if (deckGroup) scene.remove(deckGroup);
-    clearStockObjects();
-    exitCarousel();
-    hideMaterialDetailPanel();
-    deckGroup = buildDeck(lm, wMM);
-    deckGroup.position.y = elevation * S;
-    scene.add(deckGroup);
-    storeAssembledPositions();
-    animationState = 'assembled';
-    isolatedGroup = null;
-    resetCameraView();
-    controls.update();
-    scene.background.setHex(SCENE_BG);
-    scene.fog = new THREE.Fog(SCENE_BG, 40, 80);
-    saveDeckConfig(lm, wMM);
-    updateAll(lm, wMM);
-    updateAutoCalcLabels();
-  } catch(e) {
-    console.error('rebuildDeck error:', e);
-  }
+  pushUndoState(); // save state for undo
+  const lm = parseInt(document.getElementById('deck-length').value);
+  const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
+  const elevation = parseInt(document.getElementById('deck-elevation').value) || 0;
+  if (deckGroup) scene.remove(deckGroup);
+  clearStockObjects();
+  exitCarousel();
+  hideMaterialDetailPanel();
+  deckGroup = buildDeck(lm, wMM);
+  deckGroup.position.y = elevation * S;
+  scene.add(deckGroup);
+  storeAssembledPositions();
+  animationState = 'assembled';
+  isolatedGroup = null;
+  resetCameraView();
+  controls.update();
+  scene.background.setHex(SCENE_BG);
+  scene.fog = new THREE.Fog(SCENE_BG, 25, 50);
+  saveDeckConfig(lm, wMM);
+  updateAll(lm, wMM);
+  updateAutoCalcLabels();
 }
 
 /* -- update auto-calc labels in advanced config -- */
@@ -4667,7 +4628,7 @@ function drawSide(lm, wMM) {
   addDim(svg, X(p.L)+35, Y(175), X(p.L)+35, Y(roofY), p.highCol+' (high)', 0, true);
 
   addText(svg, X(p.L/2), 20, 'SIDE ELEVATION -- High Side', { size: 13, fill: '#1b2d50' });
-  addText(svg, X(p.L/2), Y(90), 'UBI 180 I-Beam', { size: 8, fill: '#fff', bold: false });
+  addText(svg, X(p.L/2), Y(87.5), 'UBI 180 I-Beam (175mm)', { size: 8, fill: '#fff', bold: false });
   const wrap = document.getElementById('svg-side-wrap');
   while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
   wrap.appendChild(svg);
@@ -4691,7 +4652,7 @@ function drawEnd(lm, wMM) {
   addRect(svg, X(p.ibeamZ0-45), Y(175), 90*sc, 175*sc, '#2a2a2a');
   addRect(svg, X(p.ibeamZ1-45), Y(175), 90*sc, 175*sc, '#2a2a2a');
   addRect(svg, X(0), Y(275), p.W*sc, 50*sc, '#b5834a');
-  addRect(svg, X(0), Y(135), p.W*sc, 89*sc, 'rgba(26,26,26,0.5)');
+  addRect(svg, X(0), Y(130), p.W*sc, 89*sc, 'rgba(26,26,26,0.5)');
   addLine(svg, X(0), Y(225), X(p.W), Y(225), '#3d3d3d', 1.5);
 
   const lt = 175+p.lowCol;
@@ -4882,32 +4843,6 @@ function drawFloorPlan(lm, wMM) {
   addText(svg, legX+373, legY+4, 'Col (high)', { size: 8, fill: '#666', bold: false, anchor: 'start' });
   addLine(svg, legX+445, legY, legX+460, legY, '#1a1a1a', 1.5, '6,3');
   addText(svg, legX+466, legY+4, 'Crossbar', { size: 8, fill: '#666', bold: false, anchor: 'start' });
-
-  // Custom placed components
-  customComponents.forEach(comp => {
-    const def = getComponentDef(comp.type);
-    const color = def.color || '#999';
-    const cw = (comp.width || 100) * sc;
-    const cd = (comp.depth || 100) * sc;
-    const cx = X(comp.x) - cw/2;
-    const cy = Z(comp.y) - cd/2;
-    const fill = color + '40';
-    const isSelected = selectedCustomComp === comp.id;
-    addRect(svg, cx, cy, cw, cd, fill, isSelected ? '#ff0000' : color, isSelected ? 2.5 : 1.5);
-    const label = (def.name || comp.type).substring(0, 4).toUpperCase();
-    addText(svg, X(comp.x), Z(comp.y) + 3, label, { size: 7, fill: color, bold: true });
-    // Invisible hit area for click/drag
-    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    hit.setAttribute('x', cx); hit.setAttribute('y', cy);
-    hit.setAttribute('width', cw); hit.setAttribute('height', cd);
-    hit.setAttribute('fill', 'transparent'); hit.setAttribute('stroke', 'none');
-    hit.setAttribute('data-comp-id', comp.id);
-    hit.style.cursor = 'pointer';
-    svg.appendChild(hit);
-  });
-
-  // Store sc/X/Z/p on the svg for component placement click handler
-  svg._fpSc = sc; svg._fpX = X; svg._fpZ = Z; svg._fpP = p; svg._fpPad = pad;
 
   const wrap = document.getElementById('fp-svg-wrap');
   while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
@@ -5439,10 +5374,6 @@ document.querySelectorAll('#config-panel input[type="number"], #config-panel inp
 document.querySelectorAll('#config-panel input[type="color"]').forEach(el => {
   el.addEventListener('input', rebuildDeck);
 });
-// Checkboxes in config panel
-document.querySelectorAll('#config-panel input[type="checkbox"]').forEach(el => {
-  el.addEventListener('change', rebuildDeck);
-});
 
 // Template buttons
 document.getElementById('cfg-tpl-load').addEventListener('click', () => {
@@ -5736,15 +5667,16 @@ function initLiveDeckPaint() {
   });
 }
 
-/* ======================================================================
-   SHOW PANELS — reset all hidden widgets back to visible
-   ====================================================================== */
 document.getElementById('btn-clear-cache')?.addEventListener('click', () => {
-  if (confirm('Clear ALL saved data (projects, templates, autosave, components) and reload?')) {
+  if (confirm('Clear ALL saved data and reload?')) {
     Object.keys(localStorage).filter(k => k.startsWith('roomi-deck')).forEach(k => localStorage.removeItem(k));
     location.reload();
   }
 });
+
+/* ======================================================================
+   SHOW PANELS — reset all hidden widgets back to visible
+   ====================================================================== */
 document.getElementById('btn-show-panels').addEventListener('click', () => {
   // Reset config panel to its CSS default position
   const cp = document.getElementById('config-panel');
@@ -5786,7 +5718,7 @@ function extractDeckModel() {
     ibeams: {
       count: 2, spacing: p.ibeamSpacing, inset: p.ibeamInset,
       z0: p.ibeamZ0, z1: p.ibeamZ1,
-      depth: 180, flangeWidth: 90, topOverhang: 200,
+      depth: 175, flangeWidth: 90, topOverhang: 200,
       length: p.L, bottomLength: p.L - 400,
     },
     crossbars: {
@@ -6138,7 +6070,7 @@ function generateSideElevation(model) {
   engLine(svg, sX(-200), sYf(0), sX(L + 200), sYf(0), DWG.LINE_LIGHT, DWG.COLOR_HIDDEN, '8,4');
 
   // I-beam profile (simple rectangle)
-  engRect(svg, sX(0), sYf(175), L * sSc, 180 * sSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
+  engRect(svg, sX(0), sYf(175), L * sSc, 175 * sSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
   // I-beam end shapes (triangular)
   const botCut = 200;
   for (let s = -1; s <= 1; s += 2) {
@@ -6187,11 +6119,11 @@ function generateSideElevation(model) {
     totalHeight + ' TOTAL', 1);
 
   // Labels
-  engText(svg, sX(L / 2), sYf(90), 'UBI 180 I-Beam', { size: DWG.FONT_NOTE, fill: DWG.COLOR_HIDDEN });
+  engText(svg, sX(L / 2), sYf(87.5), 'UBI 180 I-Beam (175mm)', { size: DWG.FONT_NOTE, fill: DWG.COLOR_HIDDEN });
   engText(svg, sX(L / 2), sYf(roofBaseY + model.roof.thickness / 2), 'ROOF', { size: DWG.FONT_NOTE, fill: DWG.COLOR_TAG });
   // Height breakdown label
   engText(svg, sX(L) + 55, sYf(roofBaseY / 2),
-    175 + ' + model.frame.height + ' + ' + model.columns.highCol + ' + ' + model.roof.thickness,
+    '175 + ' + model.frame.height + ' + ' + model.columns.highCol + ' + ' + model.roof.thickness,
     { size: 9, fill: '#888', anchor: 'start' });
 
   // General notes
@@ -6239,22 +6171,22 @@ function generateEndElevation(model) {
 
   // I-beams (end view)
   [model.ibeams.z0, model.ibeams.z1].forEach(z => {
-    engRect(svg, eX(z) - 45 * eSc, eYf(180), 90 * eSc, 180 * eSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
+    engRect(svg, eX(z) - 45 * eSc, eYf(175), 90 * eSc, 175 * eSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
   });
 
   // Crossbar (hidden dashed in end view)
-  engRect(svg, eX(0), eYf(180 - 45), W * eSc, 89 * eSc, 'none', DWG.COLOR_HIDDEN, DWG.LINE_HIDDEN);
+  engRect(svg, eX(0), eYf(175 - 45), W * eSc, 89 * eSc, 'none', DWG.COLOR_HIDDEN, DWG.LINE_HIDDEN);
 
   // Floor structure
   engRect(svg, eX(0), eYf(175 + model.frame.height), W * eSc, model.frame.height * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
 
   // Columns (low and high)
   const lowH = model.columns.lowCol, highH = model.columns.highCol;
-  engRect(svg, eX(0) - 37 * eSc, eYf(180 + lowH), 75 * eSc, lowH * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
-  engRect(svg, eX(W) - 37 * eSc, eYf(180 + highH), 75 * eSc, highH * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
+  engRect(svg, eX(0) - 37 * eSc, eYf(175 + lowH), 75 * eSc, lowH * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
+  engRect(svg, eX(W) - 37 * eSc, eYf(175 + highH), 75 * eSc, highH * eSc, 'none', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
 
   // Roof slope
-  const lowTop = 180 + lowH, highTop = 180 + highH;
+  const lowTop = 175 + lowH, highTop = 175 + highH;
   engLine(svg, eX(0), eYf(lowTop), eX(W), eYf(highTop), DWG.LINE_HEAVY, DWG.COLOR_STRUCT);
   engLine(svg, eX(0), eYf(lowTop + model.roof.thickness), eX(W), eYf(highTop + model.roof.thickness), DWG.LINE_LIGHT, DWG.COLOR_STRUCT);
   // Roof fill
@@ -6267,11 +6199,11 @@ function generateEndElevation(model) {
   // Bottom: I-beam spacing
   addEngDimension(svg, eX(model.ibeams.z0), eYf(-60), eX(model.ibeams.z1), eYf(-60), model.ibeams.spacing + ' c/c', 2);
   // Left: low column height
-  addEngDimension(svg, eX(0) - 15, eYf(180), eX(0) - 15, eYf(lowTop), lowH + '', 1, { flipSide: true });
+  addEngDimension(svg, eX(0) - 15, eYf(175), eX(0) - 15, eYf(lowTop), lowH + '', 1, { flipSide: true });
   // Left: I-beam depth
   addEngDimension(svg, eX(0) - 15, eYf(0), eX(0) - 15, eYf(175), '175', 2, { flipSide: true });
   // Right: high column height
-  addEngDimension(svg, eX(W) + 15, eYf(180), eX(W) + 15, eYf(highTop), highH + '', 1);
+  addEngDimension(svg, eX(W) + 15, eYf(175), eX(W) + 15, eYf(highTop), highH + '', 1);
   // Right: roof slope dimension
   addEngDimension(svg, eX(W) + 15, eYf(lowTop), eX(W) + 15, eYf(highTop), (highH - lowH) + ' fall', 2);
   // Right: TOTAL building height (high side)
@@ -6590,18 +6522,18 @@ function generateColumnDetailSheet(model) {
   engText(svg, mX(L / 2), mYf(-30), 'GROUND LEVEL', { size: 7, fill: DWG.COLOR_HIDDEN });
 
   // I-beam (context — dashed)
-  engRect(svg, mX(0), mYf(180), L * mSc, 180 * mSc, 'none', DWG.COLOR_HIDDEN, DWG.LINE_HIDDEN);
+  engRect(svg, mX(0), mYf(175), L * mSc, 175 * mSc, 'none', DWG.COLOR_HIDDEN, DWG.LINE_HIDDEN);
 
   // Draw each column pair
   colXArr.forEach((cx, ci) => {
     // High side column (solid heavy)
-    engRect(svg, mX(cx) - 37 * mSc, mYf(180 + highH), 75 * mSc, highH * mSc, 'rgba(78,198,208,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
+    engRect(svg, mX(cx) - 37 * mSc, mYf(175 + highH), 75 * mSc, highH * mSc, 'rgba(78,198,208,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
     // Reinforcement at base
-    engRect(svg, mX(cx) - 50 * mSc, mYf(180 + reinfLen), 100 * mSc, reinfLen * mSc, 'rgba(27,45,80,0.1)', DWG.COLOR_TAG, DWG.LINE_MEDIUM);
+    engRect(svg, mX(cx) - 50 * mSc, mYf(175 + reinfLen), 100 * mSc, reinfLen * mSc, 'rgba(27,45,80,0.1)', DWG.COLOR_TAG, DWG.LINE_MEDIUM);
 
     // Column tag
     const cNum = ci * 2 + 2; // high side is even
-    addMemberTag(svg, mX(cx), mYf(180 + highH + 30), 'C' + String(cNum).padStart(2, '0'));
+    addMemberTag(svg, mX(cx), mYf(175 + highH + 30), 'C' + String(cNum).padStart(2, '0'));
 
     // X position dimension at bottom
     if (ci > 0) {
@@ -6610,8 +6542,8 @@ function generateColumnDetailSheet(model) {
 
     // Height dimension (first and last column only)
     if (ci === 0) {
-      addEngDimension(svg, mX(cx) + 40 * mSc, mYf(180), mX(cx) + 40 * mSc, mYf(180 + highH), highH + '', 1);
-      addEngDimension(svg, mX(cx) - 55 * mSc, mYf(180), mX(cx) - 55 * mSc, mYf(180 + reinfLen), reinfLen + '', 1, { flipSide: true });
+      addEngDimension(svg, mX(cx) + 40 * mSc, mYf(175), mX(cx) + 40 * mSc, mYf(175 + highH), highH + '', 1);
+      addEngDimension(svg, mX(cx) - 55 * mSc, mYf(175), mX(cx) - 55 * mSc, mYf(175 + reinfLen), reinfLen + '', 1, { flipSide: true });
     }
   });
 
@@ -6854,9 +6786,9 @@ function generateIBeamDetailSheet(model) {
   engText(svg, areaX, areaY + 10, 'I-BEAM SIDE PROFILE  (1:' + ibeamScale + ')', { size: DWG.FONT_NOTE, fill: DWG.COLOR_TAG, bold: true, anchor: 'start' });
 
   // Top flange (full length)
-  engRect(svg, iX(0), iYf(180), L * iSc, 10 * iSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
+  engRect(svg, iX(0), iYf(175), L * iSc, 10 * iSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
   // Web
-  engRect(svg, iX(0), iYf(170), L * iSc, 160 * iSc, 'rgba(0,0,0,0.04)', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
+  engRect(svg, iX(0), iYf(165), L * iSc, 155 * iSc, 'rgba(0,0,0,0.04)', DWG.COLOR_STRUCT, DWG.LINE_MEDIUM);
   // Bottom flange (shorter — inset 200mm each end)
   engRect(svg, iX(200), iYf(10), (L - 400) * iSc, 10 * iSc, 'rgba(0,0,0,0.08)', DWG.COLOR_STRUCT, DWG.LINE_HEAVY);
 
@@ -6864,17 +6796,17 @@ function generateIBeamDetailSheet(model) {
   for (let s = -1; s <= 1; s += 2) {
     const ex = s === -1 ? 0 : L;
     const dir = s === -1 ? 1 : -1;
-    const pts = iX(ex) + ',' + iYf(180) + ' ' + iX(ex + dir * 200) + ',' + iYf(180) + ' ' + iX(ex) + ',' + iYf(0);
+    const pts = iX(ex) + ',' + iYf(175) + ' ' + iX(ex + dir * 200) + ',' + iYf(175) + ' ' + iX(ex) + ',' + iYf(0);
     svg.appendChild(engSvg('polygon', { points: pts, fill: 'rgba(0,0,0,0.06)', stroke: DWG.COLOR_STRUCT, 'stroke-width': DWG.LINE_HEAVY }));
   }
 
   // 30mm hole on end plate
-  engCircle(svg, iX(0) + 15 * iSc, iYf(90), 4, 'none', '#cc6600', 0.5);
-  engText(svg, iX(0) + 40 * iSc, iYf(90), '30mm HOLE', { size: 7, fill: '#cc6600', anchor: 'start' });
+  engCircle(svg, iX(0) + 15 * iSc, iYf(87.5), 4, 'none', '#cc6600', 0.5);
+  engText(svg, iX(0) + 40 * iSc, iYf(87.5), '30mm HOLE', { size: 7, fill: '#cc6600', anchor: 'start' });
 
   // Crossbar positions marked
   model.crossbars.positions.forEach((pos, i) => {
-    engLine(svg, iX(pos), iYf(-10), iX(pos), iYf(190), DWG.LINE_MEDIUM, DWG.COLOR_BRAND, '4,3');
+    engLine(svg, iX(pos), iYf(-10), iX(pos), iYf(185), DWG.LINE_MEDIUM, DWG.COLOR_BRAND, '4,3');
     addMemberTag(svg, iX(pos), iYf(195), 'CB' + String(i + 1).padStart(2, '0'));
   });
 
@@ -6888,7 +6820,7 @@ function generateIBeamDetailSheet(model) {
   }
 
   // Labels
-  engText(svg, iX(L / 2), iYf(90), 'UBI 180 I-BEAM', { size: DWG.FONT_NOTE, fill: DWG.COLOR_TAG });
+  engText(svg, iX(L / 2), iYf(87.5), 'UBI 180 I-BEAM (175mm)', { size: DWG.FONT_NOTE, fill: DWG.COLOR_TAG });
   addMemberTag(svg, iX(L + 50), iYf(90), 'B01');
 
   // --- Crossbar detail view (lower half) ---
@@ -7511,29 +7443,46 @@ document.getElementById('eng-export-all').addEventListener('click', () => {
   });
 });
 
-// Export PDF button — set paper size and print
+// Export PDF button — ensure engineering tab is active and print just the sheet
+function applyPaperSize() {
+  const sel = document.getElementById('eng-paper-size');
+  const size = sel ? sel.value : 'A4';
+  // Update the @page rule in the main stylesheet
+  for (const sheet of document.styleSheets) {
+    try {
+      for (let i = 0; i < sheet.cssRules.length; i++) {
+        if (sheet.cssRules[i].cssText && sheet.cssRules[i].cssText.includes('@page')) {
+          sheet.deleteRule(i);
+          sheet.insertRule('@page { size: ' + size + ' landscape; margin: 8mm; }', i);
+          return;
+        }
+        // Check inside @media print
+        if (sheet.cssRules[i].cssRules) {
+          for (let j = 0; j < sheet.cssRules[i].cssRules.length; j++) {
+            if (sheet.cssRules[i].cssRules[j].cssText && sheet.cssRules[i].cssRules[j].cssText.includes('@page')) {
+              sheet.cssRules[i].deleteRule(j);
+              sheet.cssRules[i].insertRule('@page { size: ' + size + ' landscape; margin: 8mm; }', j);
+              return;
+            }
+          }
+        }
+      }
+    } catch(e) { /* cross-origin stylesheet, skip */ }
+  }
+}
+
 document.getElementById('eng-export-pdf').addEventListener('click', () => {
+  applyPaperSize();
+  // Make sure engineering drawings tab is active
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   const engTab = document.querySelector('[data-tab="drawings"]');
   if (engTab) engTab.classList.add('active');
   const engContent = document.getElementById('tab-drawings');
   if (engContent) engContent.classList.add('active');
-  // Inject dynamic @page rule for selected paper size
-  applyPaperSize();
+  // Brief delay for DOM update then print
   setTimeout(() => window.print(), 100);
 });
-
-function applyPaperSize() {
-  let dynStyle = document.getElementById('dynamic-page-style');
-  if (!dynStyle) {
-    dynStyle = document.createElement('style');
-    dynStyle.id = 'dynamic-page-style';
-    document.head.appendChild(dynStyle);
-  }
-  const size = document.getElementById('eng-paper-size')?.value || 'A4';
-  dynStyle.textContent = '@media print { @page { size: ' + size + ' landscape; margin: 6mm; } }';
-}
 
 // Header "Export Engineering Plans" — single PDF with cover, TOC, 3D, all sheets
 document.getElementById('btn-export-eng').addEventListener('click', () => {
@@ -7560,7 +7509,7 @@ document.getElementById('btn-export-eng').addEventListener('click', () => {
   doc.title = 'Roomi Portable Deck — Engineering Plans';
   const style = doc.createElement('style');
   style.textContent = [
-    '@page { size: ' + (document.getElementById('eng-paper-size')?.value || 'A4') + ' landscape; margin: 6mm; }',
+    '@page { size: ' + (document.getElementById('eng-paper-size')?.value || 'A4') + ' landscape; margin: 8mm; }',
     '* { margin:0; padding:0; box-sizing:border-box; }',
     'body { font-family: "Segoe UI", Arial, sans-serif; color: #1b2d50; }',
     '.page { page-break-after: always; width: 100%; position: relative; }',
@@ -7640,323 +7589,16 @@ document.getElementById('btn-export-eng').addEventListener('click', () => {
   setTimeout(() => printWin.print(), 600);
 });
 
-/* ======================================================================
-   COMPONENT DEFINITIONS EDITOR UI (Settings panel)
-   ====================================================================== */
-function renderComponentDefsEditor() {
-  const editor = document.getElementById('component-defs-editor');
-  if (!editor) return;
-  const defs = getComponentDefs();
-  editor.innerHTML = '';
-  Object.entries(defs).forEach(([key, def]) => {
-    const section = document.createElement('div');
-    section.style.cssText = 'margin-bottom:6px;padding:6px;background:rgba(255,255,255,0.05);border-radius:4px;';
-    let html = '<div style="font-size:11px;font-weight:700;color:#4ec6d0;margin-bottom:4px;">' + def.name + ' <span style="font-size:9px;color:rgba(255,255,255,0.4);">(' + (def.profile||'') + ')</span></div>';
-    html += '<div style="display:flex;flex-wrap:wrap;gap:4px;">';
-    Object.entries(def).forEach(([prop, val]) => {
-      if (prop === 'name' || prop === 'color' || prop === 'profile') return;
-      html += '<label style="font-size:9px;color:#ccc;">' + prop;
-      html += '<input type="number" data-comp="' + key + '" data-prop="' + prop + '" value="' + val + '" step="any" style="width:55px;padding:2px 4px;font-size:10px;display:block;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:2px;color:#fff;">';
-      html += '</label>';
-    });
-    html += '<label style="font-size:9px;color:#ccc;">color<input type="color" data-comp="' + key + '" data-prop="color" value="' + (def.color||'#999999') + '" style="width:30px;height:20px;display:block;border:none;cursor:pointer;"></label>';
-    html += '</div>';
-    section.innerHTML = html;
-    editor.appendChild(section);
-  });
-}
-
-document.getElementById('comp-defs-save')?.addEventListener('click', () => {
-  const defs = getComponentDefs();
-  const inputs = document.querySelectorAll('#component-defs-editor input[data-comp]');
-  inputs.forEach(inp => {
-    const k = inp.dataset.comp, p = inp.dataset.prop;
-    if (defs[k]) {
-      defs[k][p] = inp.type === 'color' ? inp.value : parseFloat(inp.value) || 0;
-    }
-  });
-  saveComponentDefs(defs);
-  rebuildDeck();
-});
-
-document.getElementById('comp-defs-reset')?.addEventListener('click', () => {
-  localStorage.removeItem('roomi-deck-component-defs');
-  renderComponentDefsEditor();
-  rebuildDeck();
-});
-
-// Expand/collapse for component defs section
-document.querySelector('[data-section="cfg-sect-components"]')?.addEventListener('click', function() {
-  const body = document.getElementById('cfg-sect-components');
-  if (body) {
-    body.style.display = body.style.display === 'none' ? '' : 'none';
-    if (body.style.display !== 'none') renderComponentDefsEditor();
-  }
-});
-
-/* ======================================================================
-   FLOOR PLAN COMPONENT PALETTE — place, select, drag, edit
-   ====================================================================== */
-function setPlacementMode(type) {
-  placementMode = type;
-  selectedCustomComp = null;
-  // Highlight active button
-  document.querySelectorAll('.fp-place-btn').forEach(b => {
-    b.style.background = b.dataset.comp === type ? '#1b2d50' : '';
-    b.style.color = b.dataset.comp === type ? '#4ec6d0' : '';
-  });
-  const selBtn = document.getElementById('fp-select-mode');
-  if (selBtn) { selBtn.style.background = type ? '' : '#1b2d50'; selBtn.style.color = type ? '' : '#4ec6d0'; }
-  // Cursor
-  const wrap = document.getElementById('fp-svg-wrap');
-  if (wrap) wrap.style.cursor = type ? 'crosshair' : 'default';
-}
-
-document.querySelectorAll('.fp-place-btn').forEach(btn => {
-  btn.addEventListener('click', () => setPlacementMode(btn.dataset.comp));
-});
-document.getElementById('fp-select-mode')?.addEventListener('click', () => setPlacementMode(null));
-
-document.getElementById('fp-delete-selected')?.addEventListener('click', () => {
-  if (!selectedCustomComp) return;
-  customComponents = customComponents.filter(c => c.id !== selectedCustomComp);
-  selectedCustomComp = null;
-  saveCustomComponents();
-  hideCompPopup();
-  rebuildDeck();
-});
-
-// Click handler on floor plan SVG for placing and selecting components
-function handleFPClick(e) {
-  const svg = document.querySelector('#fp-svg-wrap svg');
-  if (!svg || !svg._fpSc) return;
-
-  // Check if clicked on existing component hit area
-  const hitEl = e.target.closest('[data-comp-id]');
-  if (hitEl && !placementMode) {
-    const compId = hitEl.getAttribute('data-comp-id');
-    selectedCustomComp = compId;
-    // Redraw to show selection highlight
-    const lm = parseInt(document.getElementById('deck-length').value);
-    const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
-    drawFloorPlan(lm, wMM);
-    return;
-  }
-
-  if (!placementMode) {
-    // Click on empty space deselects
-    if (!hitEl) {
-      selectedCustomComp = null;
-      hideCompPopup();
-      const lm = parseInt(document.getElementById('deck-length').value);
-      const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
-      drawFloorPlan(lm, wMM);
-    }
-    return;
-  }
-
-  // Place new component
-  const sc = svg._fpSc;
-  const pad = svg._fpPad;
-  const p = svg._fpP;
-  const rect = svg.getBoundingClientRect();
-  const svgPt = svg.createSVGPoint();
-  svgPt.x = e.clientX; svgPt.y = e.clientY;
-  const ctm = svg.getScreenCTM().inverse();
-  const pt = svgPt.matrixTransform(ctm);
-
-  const mmX = (pt.x - pad) / sc;
-  const mmY = (pt.y - pad) / sc;
-
-  // Clamp to deck bounds
-  if (mmX < 0 || mmX > p.L || mmY < 0 || mmY > p.W) return;
-
-  const def = getComponentDef(placementMode);
-  const comp = {
-    id: generateCompId(),
-    type: placementMode,
-    x: Math.round(mmX),
-    y: Math.round(mmY),
-    z: 0,
-    width: def.width || def.flangeWidth || def.boardWidth || def.panelWidth || 100,
-    height: def.height || def.depth || def.thick || 100,
-    depth: def.depth || def.width || def.thick || 100,
-    rotation: 0,
-    locked: false
-  };
-  customComponents.push(comp);
-  saveCustomComponents();
-
-  // Show popup for editing
-  selectedCustomComp = comp.id;
-  showCompPopup(comp, e.clientX, e.clientY);
-
-  // Exit placement mode
-  setPlacementMode(null);
-  rebuildDeck();
-}
-
-// Double-click to edit existing component
-function handleFPDblClick(e) {
-  const hitEl = e.target.closest('[data-comp-id]');
-  if (!hitEl) return;
-  const compId = hitEl.getAttribute('data-comp-id');
-  const comp = customComponents.find(c => c.id === compId);
-  if (!comp) return;
-  selectedCustomComp = compId;
-  showCompPopup(comp, e.clientX, e.clientY);
-}
-
-// Drag to move components
-function handleFPMouseDown(e) {
-  if (placementMode) return;
-  const hitEl = e.target.closest('[data-comp-id]');
-  if (!hitEl) return;
-  const compId = hitEl.getAttribute('data-comp-id');
-  const comp = customComponents.find(c => c.id === compId);
-  if (!comp || comp.locked) return;
-
-  const svg = document.querySelector('#fp-svg-wrap svg');
-  if (!svg || !svg._fpSc) return;
-
-  e.preventDefault();
-  selectedCustomComp = compId;
-  _fpDragComp = {
-    comp: comp,
-    startX: e.clientX,
-    startY: e.clientY,
-    origX: comp.x,
-    origY: comp.y,
-    sc: svg._fpSc,
-    svg: svg
-  };
-}
-
-function handleFPMouseMove(e) {
-  if (!_fpDragComp) return;
-  e.preventDefault();
-  const dx = e.clientX - _fpDragComp.startX;
-  const dy = e.clientY - _fpDragComp.startY;
-  const svg = _fpDragComp.svg;
-  // Account for SVG scaling (viewBox vs rendered size)
-  const rect = svg.getBoundingClientRect();
-  const vb = svg.viewBox.baseVal;
-  const scaleX = vb.width / rect.width;
-  const scaleY = vb.height / rect.height;
-  const sc = _fpDragComp.sc;
-  _fpDragComp.comp.x = Math.round(_fpDragComp.origX + dx * scaleX / sc);
-  _fpDragComp.comp.y = Math.round(_fpDragComp.origY + dy * scaleY / sc);
-  // Live redraw
-  const lm = parseInt(document.getElementById('deck-length').value);
-  const wMM = parseInt(document.getElementById('deck-width').value) || 2700;
-  drawFloorPlan(lm, wMM);
-}
-
-function handleFPMouseUp(e) {
-  if (!_fpDragComp) return;
-  _fpDragComp = null;
-  saveCustomComponents();
-  rebuildDeck();
-}
-
-// Wire up events on the floor plan wrap
-const fpWrapEl = document.querySelector('#fp-svg-wrap')?.parentElement;
-if (fpWrapEl) {
-  fpWrapEl.addEventListener('click', handleFPClick);
-  fpWrapEl.addEventListener('dblclick', handleFPDblClick);
-  fpWrapEl.addEventListener('mousedown', handleFPMouseDown);
-  document.addEventListener('mousemove', handleFPMouseMove);
-  document.addEventListener('mouseup', handleFPMouseUp);
-}
-
-/* ======================================================================
-   COMPONENT PROPERTIES POPUP
-   ====================================================================== */
-function showCompPopup(comp, clientX, clientY) {
-  const popup = document.getElementById('fp-comp-popup');
-  if (!popup) return;
-  const def = getComponentDef(comp.type);
-  document.getElementById('fp-comp-popup-title').textContent = 'Edit ' + (def.name || comp.type);
-  const fields = document.getElementById('fp-comp-popup-fields');
-  const props = [
-    { key: 'x', label: 'X (mm)', val: comp.x },
-    { key: 'y', label: 'Y (mm)', val: comp.y },
-    { key: 'z', label: 'Z (mm)', val: comp.z },
-    { key: 'width', label: 'Width (mm)', val: comp.width },
-    { key: 'height', label: 'Height (mm)', val: comp.height },
-    { key: 'depth', label: 'Depth (mm)', val: comp.depth },
-    { key: 'rotation', label: 'Rotation (deg)', val: comp.rotation || 0 },
-  ];
-  fields.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">' +
-    props.map(p =>
-      '<label style="font-size:11px;color:#495057;">' + p.label +
-      '<input type="number" data-cprop="' + p.key + '" value="' + p.val + '" style="width:100%;padding:3px 4px;font-size:11px;border:1px solid #ccc;border-radius:3px;margin-top:1px;">' +
-      '</label>'
-    ).join('') + '</div>' +
-    '<label style="font-size:11px;color:#495057;display:flex;align-items:center;gap:6px;margin-top:6px;"><input type="checkbox" data-cprop="locked" ' + (comp.locked ? 'checked' : '') + '> Locked</label>';
-
-  // Position popup near click
-  const container = popup.parentElement;
-  const cRect = container.getBoundingClientRect();
-  popup.style.left = Math.max(0, clientX - cRect.left + 10) + 'px';
-  popup.style.top = Math.max(0, clientY - cRect.top + 10) + 'px';
-  popup.style.display = 'block';
-  popup._compId = comp.id;
-}
-
-function hideCompPopup() {
-  const popup = document.getElementById('fp-comp-popup');
-  if (popup) popup.style.display = 'none';
-}
-
-document.getElementById('fp-comp-apply')?.addEventListener('click', () => {
-  const popup = document.getElementById('fp-comp-popup');
-  if (!popup || !popup._compId) return;
-  const comp = customComponents.find(c => c.id === popup._compId);
-  if (!comp) return;
-  popup.querySelectorAll('input[data-cprop]').forEach(inp => {
-    const k = inp.dataset.cprop;
-    if (k === 'locked') {
-      comp[k] = inp.checked;
-    } else {
-      comp[k] = parseFloat(inp.value) || 0;
-    }
-  });
-  saveCustomComponents();
-  hideCompPopup();
-  rebuildDeck();
-});
-
-document.getElementById('fp-comp-cancel')?.addEventListener('click', hideCompPopup);
-
 /* -- go -- */
-console.log('[Roomi] Starting...');
-try {
-  loadAutoSave();
-  console.log('[Roomi] AutoSave loaded');
-} catch(e) {
-  console.warn('[Roomi] AutoSave load failed:', e);
-  localStorage.removeItem('roomi-deck-autosave');
-}
-try {
-  init();
-  console.log('[Roomi] Init complete');
-} catch(e) {
-  console.error('[Roomi] Init FAILED:', e);
-}
-try {
-  initFloorPlanSync();
-  console.log('[Roomi] FloorPlan sync ready');
-  initDraggableWidgets();
-  initVisibilityToggles();
-  initLiveDeckPaint();
-  updateProjectList();
-  renderComponentDefsEditor();
-  pushUndoState();
-  console.log('[Roomi] All systems ready');
-} catch(e) {
-  console.warn('[Roomi] Post-init error:', e);
-}
+// Try to restore autosave before init
+loadAutoSave();
+init();
+initFloorPlanSync();
+initDraggableWidgets();
+initVisibilityToggles();
+initLiveDeckPaint();
+updateProjectList();
+pushUndoState(); // initial state for undo
 </script>
 </body>
 </html>
